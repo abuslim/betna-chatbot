@@ -294,7 +294,7 @@ async function storeReply(message, products, categories, env) {
     .sort((a, b) => b.score - a.score);
 
   const compareIntent = /(قارن|مقارنه|مقارنة|الفرق بين|انهي افضل|ايهما افضل)/.test(q);
-  const recommendIntent = /(رشح|ترشح|انسب|مناسب|اختار|اقتراح|افضل حاجه|احسن حاجه|هديه|هدايا)/.test(q);
+  const recommendIntent = giftIntent || /(رشح|ترشح|انسب|مناسب|اختار|اقتراح|افضل حاجه|احسن حاجه|هديه|هدايا)/.test(q);
   const budgetMatch = q.match(/(?:في حدود|لحد|اقل من|اكثر من|بحد اقصي|ميزانيه|ميزانيتي)\s*(\d{2,6})/);
   const budget = budgetMatch ? Number(budgetMatch[1]) : null;
   let candidateRanked = ranked;
