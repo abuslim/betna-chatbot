@@ -294,23 +294,35 @@ async function storeReply(message, products, categories, env, messageHistory = [
           : ["بروجكتور","رجل الفضاء","ماكينة حلاقة","الكتروني","ديكور","لعبه","لعبة"];
     const childOnlyTerms = ["طفل","اطفال","مولود","رضيع","سرير وشنطه","شنطه الاطفال","لعبه اطفال"];
     const giftSeen = new Set();
+    const giftBudgetMatch = q.match(/(?:في حدود|لحد|اقل من|بحد اقصي|ميزانيه|ميزانيتي)\s*(\d{2,6})/);
+    const giftBudget = giftBudgetMatch ? Number(giftBudgetMatch[1]) : null;
     const giftRanked = visible.map(product => {
       const name = normalize(product.name);
       const text = normalize([product.name, product.description, product.short_description].filter(Boolean).join(" "));
+      const rawPrice = product.sale_price != null && Number(product.sale_price) > 0 ? product.sale_price : product.price;
+      const price = Number(rawPrice);
       const score = giftTerms.reduce((sum, term) => sum + (text.includes(normalize(term)) ? (name.includes(normalize(term)) ? 3 : 1) : 0), 0);
       const childOnly = recipient === "female" && childOnlyTerms.some(term => text.includes(normalize(term)));
-      const identity = String(product.id || product.slug || (name + "|" + String(product.price || product.sale_price || "")));
-      return { product, score, identity, childOnly };
+      const identity = String(product.id || product.slug || (name + "|" + String(rawPrice || "")));
+      return { product, score, identity, childOnly, price };
     }).filter(item => {
       if (item.score <= 0 || item.childOnly || giftSeen.has(item.identity)) return false;
+      if (giftBudget != null && (!Number.isFinite(item.price) || item.price <= 0 || item.price > giftBudget)) return false;
       giftSeen.add(item.identity);
       return true;
     }).sort((a,b) => b.score-a.score);
     if (!giftRanked.length) {
-      return { reply: "مش لاقي في بيانات المتجر تصنيف موثوق يخليني أرشح هدية مناسبة للشخص ده من غير تخمين. ممكن تقولّي نوع الهدية اللي تفضله، زي إلكترونيات أو أدوات منزلية أو ألعاب؟", products: [] };
+      return {
+        reply: giftBudget != null
+          ? "ملقتش هدية مناسبة للشخص ده بسعر في حدود " + giftBudget + " جنيه ضمن المنتجات المتاحة في المتجر. ممكن تزود الميزانية أو تحدد نوع هدية تاني؟"
+          : "مش لاقي في بيانات المتجر تصنيف موثوق يخليني أرشح هدية مناسبة للشخص ده من غير تخمين. ممكن تقولّي نوع الهدية اللي تفضله، زي إلكترونيات أو أدوات منزلية أو ألعاب؟",
+        products: []
+      };
     }
     return {
-      reply: "دي اختيارات من بيتنا لها صلة بنوع الهدية اللي اخترته، مش مجرد منتجات عشوائية. راجع التفاصيل قبل ما تختار:",
+      reply: giftBudget != null
+        ? "دي اختيارات هدايا لمراتك من بيتنا، وأسعارها في حدود " + giftBudget + " جنيه حسب السعر المسجل في المتجر:"
+        : "دي اختيارات من بيتنا لها صلة بنوع الهدية اللي اخترته، مش مجرد منتجات عشوائية. راجع التفاصيل قبل ما تختار:",
       products: giftRanked.map(item => publicProduct(item.product)),
       mode: "recommendations"
     };
