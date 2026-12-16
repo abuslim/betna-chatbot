@@ -152,6 +152,21 @@ function cleanDescription(value) {
     .slice(0, 700);
 }
 
+function descriptionHighlights(value) {
+  const description = cleanDescription(value);
+  const featureMatch = description.match(/(?:المميزات|المميزات الرئيسية|أهم المميزات)\s*[:：-]?\s*(.*)$/i);
+  const source = featureMatch && featureMatch[1] ? featureMatch[1] : description;
+  const parts = source
+    .split(/(?<=[.!؟])\s+|[؛;]\s*/)
+    .map(part => part.trim())
+    .filter(part => part.length > 12);
+  const selected = parts.slice(0, 4).map(part => {
+    if (part.length <= 115) return part;
+    return part.slice(0, 112).replace(/\s+\S*$/, "") + "…";
+  });
+  return selected.map(part => "• " + part).join("\\n");
+}
+
 function productSearchText(p) {
   return normalize([
     p.name, p.description, p.short_description, p.category_name,
@@ -310,8 +325,12 @@ async function storeReply(message, products, categories, env) {
           return group.name ? group.name + ": " + values.join("، ") : values.join("، ");
         }).filter(Boolean).join(" | ");
       };
+      const comparisonRows = [{
+        label: "أبرز المميزات",
+        first: descriptionHighlights(readValue(rawA, ["description", "short_description"])),
+        second: descriptionHighlights(readValue(rawB, ["description", "short_description"]))
+      }].filter(row => row.first || row.second);
       const fields = [
-        ["وصف المنتج", ["description", "short_description"]],
         ["الخامة", ["material", "materials", "fabric", "product_material"]],
         ["اللون", ["color", "colors", "colour", "available_colors"]],
         ["المقاس", ["size", "sizes", "available_sizes"]],
@@ -320,11 +339,9 @@ async function storeReply(message, products, categories, env) {
         ["الضمان", ["warranty"]],
         ["العلامة التجارية", ["brand", "brand_name"]]
       ];
-      const comparisonRows = fields.map(([label, keys]) => ({
-        label,
-        first: label === "وصف المنتج" ? cleanDescription(readValue(rawA, keys)) : readValue(rawA, keys),
-        second: label === "وصف المنتج" ? cleanDescription(readValue(rawB, keys)) : readValue(rawB, keys)
-      })).filter(row => row.first || row.second);
+      comparisonRows.push(...fields.map(([label, keys]) => ({
+        label, first: readValue(rawA, keys), second: readValue(rawB, keys)
+      })).filter(row => row.first || row.second));
       const variationsA = variationSummary(rawA);
       const variationsB = variationSummary(rawB);
       if (variationsA || variationsB) comparisonRows.push({
