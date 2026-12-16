@@ -133,6 +133,7 @@ form button{border:0;background:#222b36;color:#fff;border-radius:18px;padding:0 
  async function askAI(q){
    if(!loaded){add("بيانات المتجر لسه بتتحمّل. استنى لحظة وجرب تاني.");return;}
    input.disabled=true;
+   status.textContent="جاري تجهيز الرد...";
    try{
      const response=await fetch(API+"/api/chat",{
        method:"POST",
@@ -140,14 +141,15 @@ form button{border:0;background:#222b36;color:#fff;border-radius:18px;padding:0 
        body:JSON.stringify({message:q,history:history.slice(-6)})
      });
      const data=await response.json().catch(()=>({}));
-     if(!response.ok)throw Error(data.detail||data.error||"تعذر الاتصال بالمساعد");
+     if(!response.ok)throw Error("HTTP "+response.status+" — "+(data.detail||data.error||"تعذر الاتصال بالمساعد"));
      const reply=String(data.reply||"معلش، مقدرتش أجهز رد دلوقتي.");
      add(reply);
      history.push({role:"user",content:q},{role:"assistant",content:reply});
      if(Array.isArray(data.products))renderAIProducts(data.products);
    }catch(e){
-     add("المساعد الذكي مش متاح دلوقتي. تقدر تستخدم أزرار عرض المنتجات والأقسام أو تجرب تاني بعد شوية.");
-   }finally{input.disabled=false;input.focus();}
+     status.textContent="تعذر الرد";
+     add("تعذر رد المساعد: "+(e&&e.message?e.message:"خطأ غير معروف")+"\nابعتلي نص الرسالة دي عشان أحدد السبب.");
+   }finally{input.disabled=false;input.focus();if(status.textContent==="جاري تجهيز الرد...")status.textContent="متصل بالمتجر";}
  }
  function answer(q){
    if(!loaded){add("بيانات المتجر لسه بتتحمّل. استنى لحظة وجرب تاني.");return;}
