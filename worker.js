@@ -122,6 +122,36 @@ async function getCategoryDetails(env, categoryId) {
   return body && (body.data || body.category || body);
 }
 
+async function getProductDetails(env, productId) {
+  const response = await fetch(API_BASE + "/products/" + encodeURIComponent(String(productId)), {
+    headers: {
+      "Api-Key": env.EASYORDERS_API_KEY,
+      "Accept": "application/json"
+    }
+  });
+  if (!response.ok) throw new Error("EasyOrders product details request failed: " + response.status);
+  const body = await response.json();
+  return body && (body.data || body.product || body);
+}
+
+function cleanDescription(value) {
+  return String(value || "")
+    .replace(/<script[\\s\\S]*?<\\/script>/gi, " ")
+    .replace(/<style[\\s\\S]*?<\\/style>/gi, " ")
+    .replace(/<iframe[\\s\\S]*?<\\/iframe>/gi, " ")
+    .replace(/<\\/(p|div|li|h[1-6]|br|ul|ol)>/gi, " ")
+    .replace(/<[^>]*>/g, " ")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&apos;/gi, "'")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/\\s+/g, " ")
+    .trim()
+    .slice(0, 700);
+}
+
 function productSearchText(p) {
   return normalize([
     p.name, p.description, p.short_description, p.category_name,
@@ -130,7 +160,7 @@ function productSearchText(p) {
   ].filter(Boolean).join(" "));
 }
 
-function storeReply(message, products, categories) {
+async function storeReply(message, products, categories, env) {
   const q = normalize(message);
   const stopWords = new Set([
     "من","في","على","عن","هل","ايه","عايز","عاوزه","عايزه","عاوز","عاوزه",
@@ -248,8 +278,14 @@ function storeReply(message, products, categories) {
     if (compared.length === 2) {
       const a = publicProduct(compared[0].product);
       const b = publicProduct(compared[1].product);
-      const rawA = compared[0].product;
-      const rawB = compared[1].product;
+      const listedA = compared[0].product;
+      const listedB = compared[1].product;
+      const detailResults = await Promise.all([
+        getProductDetails(env, listedA.id).catch(() => listedA),
+        getProductDetails(env, listedB.id).catch(() => listedB)
+      ]);
+      const rawA = detailResults[0] || listedA;
+      const rawB = detailResults[1] || listedB;
       const readValue = (p, keys) => {
         for (const key of keys) {
           const value = p && p[key];
@@ -266,8 +302,16 @@ function storeReply(message, products, categories) {
         }
         return "";
       };
+      const variationSummary = p => {
+        const groups = Array.isArray(p && p.variations) ? p.variations : [];
+        return groups.map(group => {
+          const props = Array.isArray(group.props) ? group.props : [];
+          const values = props.map(item => item && (item.value || item.name)).filter(Boolean);
+          return group.name ? group.name + ": " + values.join("، ") : values.join("، ");
+        }).filter(Boolean).join(" | ");
+      };
       const fields = [
-        ["الوصف", ["short_description", "description"]],
+        ["وصف المنتج", ["description", "short_description"]],
         ["الخامة", ["material", "materials", "fabric", "product_material"]],
         ["اللون", ["color", "colors", "colour", "available_colors"]],
         ["المقاس", ["size", "sizes", "available_sizes"]],
@@ -277,8 +321,17 @@ function storeReply(message, products, categories) {
         ["العلامة التجارية", ["brand", "brand_name"]]
       ];
       const comparisonRows = fields.map(([label, keys]) => ({
-        label, first: readValue(rawA, keys), second: readValue(rawB, keys)
+        label,
+        first: label === "وصف المنتج" ? cleanDescription(readValue(rawA, keys)) : readValue(rawA, keys),
+        second: label === "وصف المنتج" ? cleanDescription(readValue(rawB, keys)) : readValue(rawB, keys)
       })).filter(row => row.first || row.second);
+      const variationsA = variationSummary(rawA);
+      const variationsB = variationSummary(rawB);
+      if (variationsA || variationsB) comparisonRows.push({
+        label: "الاختيارات المتاحة",
+        first: variationsA,
+        second: variationsB
+      });
       comparisonRows.unshift({
         label: "السعر",
         first: a.price == null ? "غير متاح" : a.price + " جنيه",
@@ -294,8 +347,8 @@ function storeReply(message, products, categories) {
             ? "بالنسبة للسعر، الاتنين بنفس السعر (" + a.price + " جنيه)."
             : "لو بتدور على السعر الأقل، " + cheaper.name + " هو الاختيار الأوفر؛ سعره " + cheaper.price + " جنيه بدل " + (cheaper === a ? b.price : a.price) + " جنيه، يعني هتوفر " + Math.abs(a.price - b.price) + " جنيه.")
           + (comparisonRows.length > 1
-              ? " وفيه تفاصيل تانية متاحة تقدر تقارنها في الجدول تحت."
-              : " أما من ناحية الاستخدام والمميزات، تفاصيل المنتجين مش كافية عندي عشان أرشح واحد فيهم على التاني. افتح كارت كل منتج وشوف صوره وتفاصيله قبل ما تختار.")
+              ? " وضفت لك وصف ومواصفات كل منتج المسجلة في المتجر في جدول المقارنة، عشان تقدر تشوف الفرق قبل ما تختار."
+              : " لكن وصف ومميزات المنتجين مش ظاهرة في بيانات المتجر اللي وصلتني، فمش هفترض تفاصيل من عندي. افتح كارت كل منتج لمراجعة التفاصيل.")
         : "أقدر أساعدك تقارن بينهم، لكن سعر واحد أو الاتنين مش ظاهر عندي حاليًا. شوف تفاصيل كل منتج في الكارتين تحت.";
       return { reply, products: [a, b], mode: "comparison", comparison: comparisonRows };
     }
@@ -397,7 +450,7 @@ async function handleChat(request, env, headers) {
     }
   }
 
-  const result = storeReply(message, allProducts, categories);
+  const result = await storeReply(message, allProducts, categories, env);
   return Response.json({
     reply: result.reply,
     products: result.products,
