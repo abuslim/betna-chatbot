@@ -56,7 +56,7 @@ form button{border:0;background:#222b36;color:#fff;border-radius:18px;padding:0 
  const add = (text, who="bot") => {
    const el=document.createElement("div");el.className="msg "+who;el.textContent=text;messages.appendChild(el);messages.scrollTop=messages.scrollHeight;
  };
- const heading = text => {const h=document.createElement("div");h.className="section-title";h.textContent=text;messages.appendChild(h);};
+ const heading = text => {const h=document.createElement("div");h.className="section-title";h.textContent=text;messages.appendChild(h);return h;};
  const normalize = s => String(s||"").toLowerCase().replace(/[أإآ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي").replace(/[ًٌٍَُِّْـ]/g,"").trim();
  async function loadCatalog(){
    try{
@@ -70,7 +70,7 @@ form button{border:0;background:#222b36;color:#fff;border-radius:18px;padding:0 
      categories=categories.filter(c=>c && c.hidden!==true);
      loaded=true;status.textContent="متصل بالمتجر";
      add("أهلاً بيك في بيتنا 👋\nاختار عرض المنتجات أو الأقسام، أو اكتب اسم الحاجة اللي بتدور عليها.");
-   }catch(e){status.textContent="تعذر الاتصال";add("حصلت مشكلة في تحميل بيانات المتجر. حدّث الصفحة وجرب تاني.");}
+   }catch(e){status.textContent="تعذر الاتصال";add("حصلت مشكلة في تحميل بيانات المتجر. السبب: "+(e&&e.message?e.message:"خطأ غير معروف"));}
  }
  function productUrl(p){return p.slug?STORE+"/products/"+encodeURIComponent(p.slug):"";}
  function categoryUrl(c){return c.slug?STORE+"/collections/"+encodeURIComponent(c.slug):"";}
@@ -108,10 +108,9 @@ form button{border:0;background:#222b36;color:#fff;border-radius:18px;padding:0 
        }
        button.textContent="تحميل المزيد";
      }else if(button){button.remove();button=null;}
-     if(start===0){
-       messages.scrollTop=messages.scrollHeight;
-     }else if(previousLastCard){
-       messages.scrollTop += previousLastCard.getBoundingClientRect().top-messages.getBoundingClientRect().top-18;
+     if(start>0&&previousLastCard){
+       const previousRowStart=previousLastCard.previousElementSibling||previousLastCard;
+       messages.scrollTop += previousRowStart.getBoundingClientRect().top-messages.getBoundingClientRect().top-12;
      }
    };
    showNext();
@@ -119,7 +118,7 @@ form button{border:0;background:#222b36;color:#fff;border-radius:18px;padding:0 
  function renderProducts(list,title="منتجات بيتنا"){
    const found=list.filter(p=>p.name);
    if(!found.length){add("ملقتش منتجات مطابقة. جرّب تكتب اسم المنتج بشكل أقصر.");return;}
-   heading(title);
+   const titleElement=heading(title);
    const grid=document.createElement("div");grid.className="product-list";
    messages.appendChild(grid);
    renderBatches(grid,found,p=>{
@@ -137,12 +136,12 @@ form button{border:0;background:#222b36;color:#fff;border-radius:18px;padding:0 
      if(href){const a=document.createElement("a");a.className="product-link";a.href=href;a.target="_blank";a.rel="noopener";a.textContent="عرض المنتج والطلب";info.appendChild(a);}
      card.appendChild(info);return card;
    });
-   messages.scrollTop=messages.scrollHeight;
+   messages.scrollTop += titleElement.getBoundingClientRect().top-messages.getBoundingClientRect().top-12;
  }
 
  function renderAIProducts(list){
    if(!Array.isArray(list)||!list.length)return;
-   heading("المنتجات المطابقة لطلبك");
+   const titleElement=heading("المنتجات المطابقة لطلبك");
    const grid=document.createElement("div");grid.className="product-list";
    messages.appendChild(grid);
    renderBatches(grid,list,p=>{
@@ -158,7 +157,7 @@ form button{border:0;background:#222b36;color:#fff;border-radius:18px;padding:0 
      if(p.url){const a=document.createElement("a");a.className="product-link";a.href=p.url;a.target="_blank";a.rel="noopener";a.textContent="عرض المنتج والطلب";info.appendChild(a);}
      card.appendChild(info);return card;
    });
-   messages.scrollTop=messages.scrollHeight;
+   messages.scrollTop += titleElement.getBoundingClientRect().top-messages.getBoundingClientRect().top-12;
  }
 
  const history=[];
