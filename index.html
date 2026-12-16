@@ -366,6 +366,19 @@ form button{border:1px solid #72f5ff;background:#087aa8cc;color:#fff;border-radi
 .actions{justify-content:center!important}
 .actions button,form button{text-align:center!important}
 
+
+/* Keep the scrollable conversation below the robot's feet */
+#messages{
+  flex:1 1 0!important;
+  min-height:0!important;
+  margin-top:215px!important;
+  padding:12px 12px 12px!important;
+}
+@media(max-width:600px){
+  #messages{
+    margin-top:180px!important;
+  }
+}
 </style>
 </head>
 <body>
