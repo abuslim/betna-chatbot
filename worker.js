@@ -344,7 +344,14 @@ export default {
             _id: c._id ?? null,
             category_id: c.category_id ?? null,
             name: c.name || c.title || c.category_name || "",
-            keys: Object.keys(c)
+            keys: Object.keys(c),
+            productsType: Array.isArray(c.products) ? "array" : typeof c.products,
+            productsCount: Array.isArray(c.products) ? c.products.length : null,
+            productsSample: Array.isArray(c.products) ? c.products.slice(0, 12).map(p =>
+              p && typeof p === "object"
+                ? { id: p.id ?? null, _id: p._id ?? null, name: p.name || "", keys: Object.keys(p) }
+                : p
+            ) : c.products ?? null
           })),
           sampleProducts,
           filteredTests
