@@ -93,6 +93,7 @@ form button{border:0;background:#222b36;color:#fff;border-radius:18px;padding:0 
    const showNext=()=>{
      const start=offset;
      const end=Math.min(offset+batchSize,list.length);
+     const previousLastCard=start>0?grid.lastElementChild:null;
      let firstNewCard=null;
      for(let i=start;i<end;i++){
        const card=makeCard(list[i]);
@@ -109,8 +110,8 @@ form button{border:0;background:#222b36;color:#fff;border-radius:18px;padding:0 
      }else if(button){button.remove();button=null;}
      if(start===0){
        messages.scrollTop=messages.scrollHeight;
-     }else if(firstNewCard){
-       messages.scrollTop += firstNewCard.getBoundingClientRect().top-messages.getBoundingClientRect().top-8;
+     }else if(previousLastCard){
+       messages.scrollTop += previousLastCard.getBoundingClientRect().top-messages.getBoundingClientRect().top-18;
      }
    };
    showNext();
