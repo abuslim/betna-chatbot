@@ -147,7 +147,7 @@ form button{border:1px solid #72f5ff;background:#087aa8cc;color:#fff;border-radi
      const href=productUrl(p);
      if(href){const a=document.createElement("a");a.className="product-link";a.href=href;a.target="_blank";a.rel="noopener";a.textContent="عرض المنتج والطلب";info.appendChild(a);}
      card.appendChild(info);return card;
-   },mode==="recommendations"?3:20);
+   },20);
    messages.scrollTop += titleElement.getBoundingClientRect().top-messages.getBoundingClientRect().top-12;
  }
 
