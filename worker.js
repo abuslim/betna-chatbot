@@ -59,7 +59,7 @@ function safeText(value, limit) {
 function quickConversationReply(message) {
   const q = normalize(message);
   const greeting = /(^| )(اهلا|اهلا وسهلا|السلام عليكم|صباح الخير|مساء الخير|ازيك|اخبارك ايه|عامل ايه|هاي|السلام|عليكم)( |$)/.test(q);
-  if (greeting && (q.split(/\\s+/).length <= 5 || /^(ازيك|اخبارك ايه|ازيك اخبارك ايه|عامل ايه|السلام عليكم|صباح الخير|مساء الخير)$/.test(q))) {
+  if (greeting && (q.split(/\s+/).length <= 5 || /^(ازيك|اخبارك ايه|ازيك اخبارك ايه|عامل ايه|السلام عليكم|صباح الخير|مساء الخير)$/.test(q))) {
     return "أهلاً بيك في بيتنا 😊 أنا تمام وجاهز أساعدك. بتدور على حاجة معينة؟";
   }
 
@@ -567,7 +567,7 @@ async function handleChat(request, env, headers) {
   // Do not interpret long, unclassified chat as a product search.
   // Short phrases may still be exact product names.
   const normalizedInput = normalize(message);
-  const inputWords = normalizedInput.split(/\\s+/).filter(Boolean);
+  const inputWords = normalizedInput.split(/\s+/).filter(Boolean);
   const clearCatalogCue = /(بدور|ابحث|دورلي|عندكم|بكام|سعر|اسعار|رشح|اقترح|هديه|هدايا|قارن|مقارنه|الفرق بين|تفاصيل|مواصفات|متاح|المتاح|المنتجات|منتج|قسم|اقسام|تصنيف|وريني|اعرض|ميزانيه|في حدود|لحد|جنيه)/.test(normalizedInput);
   if (inputWords.length > 7 && !clearCatalogCue) {
     return Response.json({
