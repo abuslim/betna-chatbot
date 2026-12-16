@@ -377,7 +377,10 @@ async function storeReply(message, products, categories, env) {
       return { reply, products: [a, b], mode: "comparison", comparison: comparisonRows };
     }
   }
-  if (recommendIntent && words.length === 0 && budget == null) {\n    candidateRanked = visible.map((product, index) => ({ product, score: 0, nameScore: 0, catalogOrder: index }));\n  }\n  if (budget != null && recommendIntent && words.length === 0) {
+  if (recommendIntent && words.length === 0 && budget == null) {
+    candidateRanked = visible.map((product, index) => ({ product, score: 0, nameScore: 0, catalogOrder: index }));
+  }
+  if (budget != null && recommendIntent && words.length === 0) {
     candidateRanked = visible.map(product => {
       const rawPrice = product.sale_price != null && Number(product.sale_price) > 0 ? product.sale_price : product.price;
       const price = Number(rawPrice);
