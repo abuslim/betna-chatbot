@@ -129,8 +129,8 @@ function storeReply(message, products, categories) {
     "مناسب","مناسبه","ابعت","ابعتلي","صورته","رابطه","رابط","رابطه",
     "تفاصيل","معلومات","لي","ل","مع","عند","اي","عايز","عايزه"
   ]);
-  const words = q.split(/\\s+/).filter(word =>
-    word.length > 1 && /\\p{L}/u.test(word) && !stopWords.has(word)
+  const words = q.split(/\s+/).filter(word =>
+    word.length > 1 && /[a-z\u0600-\u06FF]/i.test(word) && !stopWords.has(word)
   );
 
   const visible = products.filter(p => p && p.hidden !== true && p.name);
