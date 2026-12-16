@@ -44,6 +44,13 @@ function normalize(value) {
     .trim();
 }
 
+function safeText(value, limit) {
+  return String(value || "")
+    .slice(0, limit)
+    .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}/gi, "[بريد إلكتروني مخفي]")
+    .replace(/(?:\\+?20)?0?1[0125]\\d{8}/g, "[رقم هاتف مخفي]");
+}
+
 function scoreProduct(product, words) {
   const name = normalize(product.name);
   return words.reduce((score, word) => score + (name.includes(word) ? (word.length > 3 ? 3 : 1) : 0), 0);
@@ -82,7 +89,7 @@ async function handleChat(request, env, headers) {
   try { payload = await request.json(); }
   catch { return Response.json({ error: "Invalid JSON body" }, { status: 400, headers }); }
 
-  const message = String(payload.message || "").trim().slice(0, 1000);
+  const message = safeText(payload.message, 1000).trim();
   if (!message) return Response.json({ error: "Message is required" }, { status: 400, headers });
 
   let allProducts;
@@ -103,7 +110,7 @@ async function handleChat(request, env, headers) {
   const history = Array.isArray(payload.history) ? payload.history.slice(-6) : [];
   const transcript = history.map(item => {
     const role = item && item.role === "assistant" ? "المساعد" : "العميل";
-    return role + ": " + String(item && item.content || "").slice(0, 500);
+    return role + ": " + safeText(item && item.content, 500);
   }).join("\n");
 
   const prompt = [
