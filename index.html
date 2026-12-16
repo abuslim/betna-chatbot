@@ -53,7 +53,7 @@ form button{border:1px solid #72f5ff;background:#087aa8cc;color:#fff;border-radi
 .empty-image{height:145px;display:grid;place-items:center;background:#06283b88;color:#777;font-size:12px}
 @media(max-width:360px){.product-list{grid-template-columns:1fr}.product-card{flex-direction:row}.product-card img,.empty-image{width:110px;height:110px;flex:none}}
 
-/* Transparent product presentation with client-side white-background removal */
+/* Transparent product presentation: visually blend white photo backgrounds into the store page */
 .product-list .product-card,
 #messages .product-list .product-card{
   background:transparent!important;
@@ -65,7 +65,7 @@ form button{border:1px solid #72f5ff;background:#087aa8cc;color:#fff;border-radi
 #messages .product-list .product-card img{
   background:transparent!important;
   padding:5px!important;
-  mix-blend-mode:normal!important;
+  mix-blend-mode:multiply!important;
   object-fit:contain!important;
 }
 .product-list .product-info,
@@ -132,44 +132,6 @@ form button{border:1px solid #72f5ff;background:#087aa8cc;color:#fff;border-radi
    }catch(e){add("حصلت مشكلة في تحميل بيانات المتجر. السبب: "+(e&&e.message?e.message:"خطأ غير معروف"));}
  }
  function productUrl(p){return p.slug?STORE+"/products/"+encodeURIComponent(p.slug):"";}
- function removeWhiteBackground(img, src){
-   if(!src)return;
-   img.crossOrigin="anonymous";
-   img.onload=()=>{
-     try{
-       const w=img.naturalWidth,h=img.naturalHeight;
-       if(!w||!h)return;
-       const canvas=document.createElement("canvas");canvas.width=w;canvas.height=h;
-       const ctx=canvas.getContext("2d",{willReadFrequently:true});
-       ctx.drawImage(img,0,0);
-       const frame=ctx.getImageData(0,0,w,h),d=frame.data;
-       const queue=new Int32Array(w*h);let head=0,tail=0;
-       const isBg=i=>d[i]>232&&d[i+1]>232&&d[i+2]>232&&Math.max(d[i],d[i+1],d[i+2])-Math.min(d[i],d[i+1],d[i+2])<24;
-       const add=i=>{if(d[i+3]!==0&&isBg(i)){d[i+3]=0;queue[tail++]=i/4;}};
-       for(let x=0;x<w;x++){add(x*4);add(((h-1)*w+x)*4);}
-       for(let y=1;y<h-1;y++){add((y*w)*4);add((y*w+w-1)*4);}
-       while(head<tail){
-         const p=queue[head++],x=p%w,y=(p/w)|0;
-         if(x>0)add((p-1)*4);
-         if(x<w-1)add((p+1)*4);
-         if(y>0)add((p-w)*4);
-         if(y<h-1)add((p+w)*4);
-       }
-       ctx.putImageData(frame,0,0);
-       img.onload=null;img.onerror=null;img.src=canvas.toDataURL("image/png");
-       img.classList.add("background-removed");
-     }catch(e){
-       img.onload=null;
-       img.classList.add("background-removal-unavailable");
-     }
-   };
-   img.onerror=()=>{
-     img.onload=null;img.crossOrigin="";
-     img.onerror=()=>{const x=document.createElement("div");x.className="empty-image";x.textContent="الصورة غير متاحة";img.replaceWith(x);};
-     img.src=src;
-   };
-   img.src=src;
- }
  function categoryUrl(c){return c.slug?STORE+"/collections/"+encodeURIComponent(c.slug):"";}
  function renderCategories(){
    const list=categories.filter(c=>c.name);
@@ -220,9 +182,8 @@ form button{border:1px solid #72f5ff;background:#087aa8cc;color:#fff;border-radi
    messages.appendChild(grid);
    renderBatches(grid,found,p=>{
      const card=document.createElement("article");card.className="product-card";
-     const img=document.createElement("img");img.alt=p.name;img.loading="lazy";
+     const img=document.createElement("img");img.src=p.thumb||"";img.alt=p.name;img.loading="lazy";
      img.onerror=()=>{const x=document.createElement("div");x.className="empty-image";x.textContent="الصورة غير متاحة";img.replaceWith(x);};
-     removeWhiteBackground(img,p.thumb||"");
      card.appendChild(img);
      const info=document.createElement("div");info.className="product-info";
      const name=document.createElement("div");name.className="product-name";name.textContent=p.name;
@@ -260,9 +221,8 @@ form button{border:1px solid #72f5ff;background:#087aa8cc;color:#fff;border-radi
    messages.appendChild(grid);
    renderBatches(grid,list,p=>{
      const card=document.createElement("article");card.className="product-card";
-     const img=document.createElement("img");img.alt=p.name||"";img.loading="lazy";
+     const img=document.createElement("img");img.src=p.image||"";img.alt=p.name||"";img.loading="lazy";
      img.onerror=()=>{const x=document.createElement("div");x.className="empty-image";x.textContent="الصورة غير متاحة";img.replaceWith(x);};
-     removeWhiteBackground(img,p.image||"");
      card.appendChild(img);
      const info=document.createElement("div");info.className="product-info";
      const name=document.createElement("div");name.className="product-name";name.textContent=p.name||"";
