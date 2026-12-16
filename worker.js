@@ -58,6 +58,8 @@ function safeText(value, limit) {
 
 function quickConversationReply(message, messageHistory = []) {
   const q = normalize(message);
+  // A direct "what do you have?" follow-up should reach the real catalog, not a canned chat reply.
+  if (/(عندك ايه|ايه عندك|عندكم ايه|ايه عندكم)/.test(q)) return null;
 
   const greeting = /(^| )(اهلا|اهلا وسهلا|السلام عليكم|صباح الخير|مساء الخير|ازيك|اخبارك ايه|اخباركم ايه|عامل ايه|هاي|السلام|صباح الفل|صباح الورد|مساء الفل|مساء الورد)( |$)/.test(q);
   if (greeting && q.split(/\\s+/).length <= 7) {
@@ -352,7 +354,7 @@ async function storeReply(message, products, categories, env, messageHistory = [
       mode: "conversation"
     };
   }
-  const broadIntent = /^(المنتجات|منتجات|كل المنتجات|عرض المنتجات|المتاح|المتاحه|ايه عندكم|عندكم ايه|وريني المنتجات|اعرض المنتجات)$/.test(q)
+  const broadIntent = /^(المنتجات|منتجات|كل المنتجات|عرض المنتجات|المتاح|المتاحه|ايه عندكم|عندكم ايه|عندك ايه|ايه عندك|وريني المنتجات|اعرض المنتجات)$/ || /(عندك ايه|ايه عندك|عندكم ايه|ايه عندكم)/.test(q).test(q)
     || /^(ايه عندكم طيب بيتباع|عندكم ايه بيتباع)$/.test(q)
     || /(بتبيعوا ايه|بتبيعوا ايه عندكم|ايه اللي بتبيعوه|ايه اللي عندكم بيتباع)/.test(q);
   const implicitGiftIntent = /(حاجه|شيء|مفاجاه|حاجه تفرح|حاجه تسعد).{0,35}(مراتي|زوجتي|جوزي|زوجي|خطيبتي|خطيبي|ماما|بابا|والدتي|والدي)/.test(q);
@@ -693,7 +695,7 @@ async function handleChat(request, env, headers) {
   // Short phrases may still be exact product names.
   const normalizedInput = normalize(message);
   const inputWords = normalizedInput.split(/\s+/).filter(Boolean);
-  const clearCatalogCue = /(بدور|ابحث|دورلي|عندكم|بتبيعوا ايه|بتبيع ايه|ايه اللي بتبيعوه|بكام|سعر|اسعار|رشح|اقترح|هديه|هدايا|قارن|مقارنه|الفرق بين|تفاصيل|مواصفات|متاح|المتاح|المنتجات|منتج|قسم|اقسام|تصنيف|وريني|اعرض|ميزانيه|في حدود|لحد|جنيه)/.test(normalizedInput);
+  const clearCatalogCue = /(بدور|ابحث|دورلي|عندكم|عندك ايه|ايه عندك|بتبيعوا ايه|بتبيع ايه|ايه اللي بتبيعوه|بكام|سعر|اسعار|رشح|اقترح|هديه|هدايا|قارن|مقارنه|الفرق بين|تفاصيل|مواصفات|متاح|المتاح|المنتجات|منتج|قسم|اقسام|تصنيف|وريني|اعرض|ميزانيه|في حدود|لحد|جنيه)/.test(normalizedInput);
   if (inputWords.length > 7 && !clearCatalogCue) {
     const aiReply = await groqConversationReply(env, message, payload.history);
     return Response.json({
