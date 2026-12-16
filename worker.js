@@ -611,6 +611,8 @@ async function groqConversationReply(env, message, messageHistory = []) {
     "كن مرنًا ومتجددًا في الصياغة. لا تستخدم قوالب محفوظة، ولا تكرر نفس الافتتاحية أو السؤال أو دعوة التصفح. غيّر طريقة الكلام حسب سياق المحادثة، وتجنب لغة الإعلانات والضغط البيعي.",
     "مسموح تتفاعل اجتماعيًا بشكل خفيف وطبيعي مع العميل، لكن لا تدخل في نقاش مستقل عن بيتنا ولا توسّع الحديث في موضوع خارجي. التقط كلامه ورد عليه بقدر مناسب، ثم اربط الحوار بذكاء وبشكل غير متكلف ببيتنا أو بما يمكن اكتشافه في المتجر.",
     "إذا سأل عن موضوع بعيد عن المتجر، لا تتظاهر بأنك لا تفهمه ولا تقدم إجابة مطولة عنه؛ رد بلطف وباختصار، ثم حوّل المسار إلى جانب له صلة ببيتنا بصياغة مختلفة تناسب كلامه.",
+    "إذا قال إنه زهقان أو سأل: عندك إيه يخليني أبطل زهق؟ لا تعرض كروت منتجات فورًا. تفاعل بخفة واسأله سؤال تفضيل بسيطًا أو اقترح تحديًا صغيرًا مرتبطًا باكتشاف بيتنا، ثم انتظر إجابته قبل الترشيح.",
+    "لا تعتبر عبارة «عندك إيه؟» وحدها طلبًا صريحًا لعرض الكتالوج إذا كان سياق المحادثة اجتماعيًا أو متعلقًا بالزهق. اعتبرها طلب منتجات فقط عندما يطلب المنتجات أو الصور أو الأسعار أو الترشيحات بوضوح.",
     "إذا قال إنه لا يريد الشراء الآن، احترم ذلك تمامًا ولا تحاول إقناعه بالشراء. يمكنك إبقاء الحوار لطيفًا حول المكان أو المنتجات أو استخداماتها دون ضغط.",
     "إذا سأل عن شيء موجود في المتجر أو طلب اقتراحًا، تعامل مع سؤاله مباشرة. لا تخترع أسماء منتجات أو أسعارًا أو عروضًا أو مخزونًا أو سياسات أو مواصفات أو بيانات تواصل، ولا تزعم أنك بحثت أو وجدت منتجًا ما لم تكن بياناته متاحة في السياق.",
     "مصدر الحقيقة للمنتجات والأسعار والروابط والمعلومات الخاصة بالمتجر هو بيانات بيتنا فقط. إذا لم تتوفر المعلومة، قل ذلك ببساطة ولا تخمّن.",
@@ -681,11 +683,16 @@ async function handleChat(request, env, headers) {
     }, { headers });
   }
 
-  // Send short social conversation to Groq so it can respond naturally, not with canned text.
+  // Route mood-led conversation and its follow-ups to Groq before catalog search.
   const normalizedInput = normalize(message);
+  const history = Array.isArray(payload.history) ? payload.history : [];
+  const socialContext = history.some(item => item && ["user", "assistant"].includes(item.role) &&
+    /(زهقان|زهقانه|ملان|مخنوق|نتكلم|نتعرف|مش داخل اشتري|مش جاي اشتري|مش عايز اشتري|مش عاوز اشتري|نغير المود|نغير جو)/.test(normalize(item.content || "")));
   const socialConversationCue = /(زهقان|زهقانه|ملان|مخنوق|نتكلم|نتعرف|خلينا نتكلم|احكيلي|اسمعني|عايز ارغي|عايز اتكلم|مش داخل اشتري|مش جاي اشتري|مش عايز اشتري|مش عاوز اشتري|احكي عن|فيلم|افلام|موسيقى|اغاني|ذكريات|حياتي|حياتك|مستعجل على البيع|مش مستعجل على البيع)/.test(normalizedInput);
-  const explicitStoreCue = /(بدور|ابحث|دورلي|عندكم|عندك ايه|ايه عندك|بتبيعوا ايه|بتبيع ايه|ايه اللي بتبيعوه|بكام|سعر|اسعار|رشح|اقترح|هديه|هدايا|قارن|مقارنه|الفرق بين|تفاصيل|مواصفات|متاح|المتاح|المنتجات|منتج|قسم|اقسام|تصنيف|وريني|اعرض|ميزانيه|في حدود|لحد|جنيه)/.test(normalizedInput);
-  if (socialConversationCue && !explicitStoreCue) {
+  const asksForProductsExplicitly = /(المنتجات|وريني|اعرض|رشح|اقترح|بكام|سعر|اسعار|قارن|مقارنه|الفرق بين|تفاصيل|مواصفات|هديه|هدايا|قسم|اقسام|تصنيف|ميزانيه|في حدود|لحد|جنيه|بتبيعوا ايه|بتبيع ايه|ايه اللي بتبيعوه|عندك ايه من المنتجات|عندكم ايه من المنتجات)/.test(normalizedInput);
+  const asksGenericWhatHave = /(عندك ايه|ايه عندك|عندكم ايه|ايه عندكم)/.test(normalizedInput);
+  const socialFollowup = socialContext && asksGenericWhatHave;
+  if ((socialConversationCue || socialFollowup) && !asksForProductsExplicitly) {
     const aiReply = await groqConversationReply(env, message, payload.history);
     return Response.json({
       reply: aiReply || "ولا يهمك 😊 نقدر نكتشف حاجة مختلفة من بيتنا على مزاجك، من غير أي التزام بالشراء.",
@@ -699,7 +706,7 @@ async function handleChat(request, env, headers) {
   // Do not interpret long, unclassified chat as a product search.
   // Short phrases may still be exact product names.
   const inputWords = normalizedInput.split(/\s+/).filter(Boolean);
-  const clearCatalogCue = /(بدور|ابحث|دورلي|عندكم|عندك ايه|ايه عندك|بتبيعوا ايه|بتبيع ايه|ايه اللي بتبيعوه|بكام|سعر|اسعار|رشح|اقترح|هديه|هدايا|قارن|مقارنه|الفرق بين|تفاصيل|مواصفات|متاح|المتاح|المنتجات|منتج|قسم|اقسام|تصنيف|وريني|اعرض|ميزانيه|في حدود|لحد|جنيه)/.test(normalizedInput);
+  const clearCatalogCue = /(بدور|ابحث|دورلي|عندكم|بتبيعوا ايه|بتبيع ايه|ايه اللي بتبيعوه|بكام|سعر|اسعار|رشح|اقترح|هديه|هدايا|قارن|مقارنه|الفرق بين|تفاصيل|مواصفات|متاح|المتاح|المنتجات|منتج|قسم|اقسام|تصنيف|وريني|اعرض|ميزانيه|في حدود|لحد|جنيه|عندك ايه من المنتجات|عندكم ايه من المنتجات)/.test(normalizedInput);
   if (inputWords.length > 7 && !clearCatalogCue) {
     const aiReply = await groqConversationReply(env, message, payload.history);
     return Response.json({
