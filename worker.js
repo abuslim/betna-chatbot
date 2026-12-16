@@ -568,7 +568,7 @@ async function handleChat(request, env, headers) {
   // Short phrases may still be exact product names.
   const normalizedInput = normalize(message);
   const inputWords = normalizedInput.split(/\\s+/).filter(Boolean);
-  const clearCatalogCue = /(عايز|عاوزه|عايزه|عاوز|بدور|ابحث|دورلي|عندكم|بكام|سعر|اسعار|رشح|اقترح|هديه|هدايا|قارن|مقارنه|الفرق بين|تفاصيل|مواصفات|متاح|المتاح|المنتجات|منتج|قسم|اقسام|تصنيف|وريني|اعرض|اشتري|اطلب|ميزانيه|في حدود|لحد|جنيه)/.test(normalizedInput);
+  const clearCatalogCue = /(بدور|ابحث|دورلي|عندكم|بكام|سعر|اسعار|رشح|اقترح|هديه|هدايا|قارن|مقارنه|الفرق بين|تفاصيل|مواصفات|متاح|المتاح|المنتجات|منتج|قسم|اقسام|تصنيف|وريني|اعرض|ميزانيه|في حدود|لحد|جنيه)/.test(normalizedInput);
   if (inputWords.length > 7 && !clearCatalogCue) {
     return Response.json({
       reply: "😄 معلش، ممكن توضحلي قصدك أكتر؟ أنا مساعد بيتنا، وموجود عشان أساعدك في اختيار المنتجات ومعرفة أسعارها وتفاصيلها. ❤️",
