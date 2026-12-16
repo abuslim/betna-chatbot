@@ -273,7 +273,8 @@ async function storeReply(message, products, categories, env, messageHistory = [
     : /(طفل|طفله|ابني|ابنتي|ابني|بنتي|ولد صغير|بنت صغيره)/.test(q) ? "child"
     : /(مش فارقه|اي حد|اي شخص|عامه|للجميع)/.test(q) ? "any" : null;
   const occasionFollowup = wasAskedOccasion && /(عيد ميلاد|عيد جواز|خطوبه|تخرج|نجاح|سبوع|مولود|مناسبه خاصه|من غير مناسبه)/.test(q);
-  const recipientFollowup = wasAskedRecipient && !!recipient;
+  const directGiftRecipient = giftIntent && !!recipient && /(هديه|هدايا)/.test(q);
+  const recipientFollowup = (wasAskedRecipient && !!recipient) || directGiftRecipient;
   if (giftIntent && !hasGiftOccasion && !wasAskedOccasion && words.length === 0) {
     return { reply: "بكل سرور ❤️ الهدية لمناسبة إيه؟ عيد ميلاد، عيد جواز، خطوبة، تخرج، مناسبة خاصة، ولا هدية من غير مناسبة؟", products: [] };
   }
