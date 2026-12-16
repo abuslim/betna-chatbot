@@ -182,7 +182,7 @@ function productSearchText(p) {
   ].filter(Boolean).join(" "));
 }
 
-async function storeReply(message, products, categories, env) {
+async function storeReply(message, products, categories, env, messageHistory = []) {
   const q = normalize(message);
   const stopWords = new Set([
     "من","في","على","عن","هل","ايه","عايز","عاوزه","عايزه","عاوز","عاوزه",
@@ -246,10 +246,50 @@ async function storeReply(message, products, categories, env) {
 
   const broadIntent = /(^| )(المنتجات|منتجات|كل المنتجات|عرض المنتجات|المتاح|المتاحه|ايه عندكم|عندكم ايه|وريني)( |$)/.test(q)
     || /المنتجات.*(المتاحه|المتاحة|عندكم)/.test(q);
+  const history = Array.isArray(env.__unused) ? env.__unused : [];
   const giftIntent = /(هديه|هدايا|عيد ميلاد|عيد جواز|خطوبه|تخرج|نجاح|سبوع|مولود|مناسبه خاصه)/.test(q);
   const hasGiftOccasion = /(عيد ميلاد|عيد جواز|خطوبه|تخرج|نجاح|سبوع|مولود|مناسبه خاصه)/.test(q);
-  if (giftIntent && !hasGiftOccasion && words.length === 0) {
-    return { reply: "بكل سرور ❤️ الهدية لمناسبة إيه؟ عيد ميلاد، عيد جواز، خطوبة، تخرج، مناسبة خاصة، ولا هدية من غير مناسبة؟ عشان أقدر أرشح لك اختيارات مناسبة من منتجات بيتنا.", products: [] };
+  const priorTurns = Array.isArray(messageHistory) ? messageHistory : [];
+  const lastAssistant = [...priorTurns].reverse().find(item => item && item.role === "assistant");
+  const lastAssistantText = normalize(lastAssistant && lastAssistant.content || "");
+  const wasAskedOccasion = /الهديه لمناسبه ايه/.test(lastAssistantText);
+  const wasAskedRecipient = /الهديه لمين/.test(lastAssistantText);
+  const recipient = /(راجل|رجل|زوج|جوزي|بابا|والدي|اخويا|صاحبي|شاب)/.test(q) ? "male"
+    : /(ست|مرأه|مراه|زوجه|مراتي|زوجتي|ماما|والدتي|اختي|صاحبتي|بنت كبيره)/.test(q) ? "female"
+    : /(طفل|طفله|ابني|ابنتي|ابني|بنتي|ولد صغير|بنت صغيره)/.test(q) ? "child"
+    : /(مش فارقه|اي حد|اي شخص|عامه|للجميع)/.test(q) ? "any" : null;
+  const occasionFollowup = wasAskedOccasion && /(عيد ميلاد|عيد جواز|خطوبه|تخرج|نجاح|سبوع|مولود|مناسبه خاصه|من غير مناسبه)/.test(q);
+  const recipientFollowup = wasAskedRecipient && !!recipient;
+  if (giftIntent && !hasGiftOccasion && !wasAskedOccasion && words.length === 0) {
+    return { reply: "بكل سرور ❤️ الهدية لمناسبة إيه؟ عيد ميلاد، عيد جواز، خطوبة، تخرج، مناسبة خاصة، ولا هدية من غير مناسبة؟", products: [] };
+  }
+  if ((giftIntent && hasGiftOccasion) || occasionFollowup) {
+    return { reply: "تمام ❤️ الهدية لمين؟ راجل، ست، طفل، ولا مش فارقة؟ عشان أختار من المنتجات اللي ممكن تناسب الشخص فعلًا، مش أعرض منتجات عشوائية.", products: [] };
+  }
+  if (wasAskedRecipient && !recipient) {
+    return { reply: "عشان أرشح حاجة مناسبة فعلًا، اختار الشخص: راجل، ست، طفل، أو قولّي «مش فارقة».", products: [] };
+  }
+  if (recipientFollowup) {
+    const giftTerms = recipient === "male"
+      ? ["ماكينة حلاقة","حلاقة","الكتروني","إلكتروني","سماعة","ساعة","محفظة","شنطة","عدة","اداة","أداة","مسن"]
+      : recipient === "female"
+        ? ["ديكور","اباجورة","إضاءة","اضاءة","منظم","شنطة","مطبخ","عناية","بروجكتور","رجل الفضاء"]
+        : recipient === "child"
+          ? ["لعبه","لعبة","أطفال","اطفال","طفل","بروجكتور","رجل الفضاء","سرير وشنطة الأطفال","مولود"]
+          : ["بروجكتور","رجل الفضاء","ماكينة حلاقة","الكتروني","إلكتروني","ديكور","شنطة","لعبه","لعبة"];
+    const giftRanked = visible.map(product => {
+      const text = normalize([product.name, product.description, product.short_description].filter(Boolean).join(" "));
+      const score = giftTerms.reduce((sum, term) => sum + (text.includes(normalize(term)) ? 1 : 0), 0);
+      return { product, score };
+    }).filter(item => item.score > 0).sort((a,b) => b.score-a.score);
+    if (!giftRanked.length) {
+      return { reply: "مش لاقي في بيانات المتجر تصنيف موثوق يخليني أرشح هدية مناسبة للشخص ده من غير تخمين. ممكن تقولّي نوع الهدية اللي تفضله، زي إلكترونيات أو أدوات منزلية أو ألعاب؟", products: [] };
+    }
+    return {
+      reply: "دي اختيارات من بيتنا لها صلة بنوع الهدية اللي اخترته، مش مجرد منتجات عشوائية. راجع التفاصيل قبل ما تختار:",
+      products: giftRanked.map(item => publicProduct(item.product)),
+      mode: "recommendations"
+    };
   }
   if (giftIntent && hasGiftOccasion) {
     const occasionWords = new Set(["عيد","ميلاد","جواز","خطوبه","تخرج","نجاح","سبوع","مولود","مناسبه","خاصه"]);
@@ -488,7 +528,7 @@ async function handleChat(request, env, headers) {
     }
   }
 
-  const result = await storeReply(message, allProducts, categories, env);
+  const result = await storeReply(message, allProducts, categories, env, payload.history);
   return Response.json({
     reply: result.reply,
     products: result.products,
