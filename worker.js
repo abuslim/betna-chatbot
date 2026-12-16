@@ -279,6 +279,11 @@ function storeReply(message, products, categories) {
       const comparisonRows = fields.map(([label, keys]) => ({
         label, first: readValue(rawA, keys), second: readValue(rawB, keys)
       })).filter(row => row.first || row.second);
+      comparisonRows.unshift({
+        label: "السعر",
+        first: a.price == null ? "غير متاح" : a.price + " جنيه",
+        second: b.price == null ? "غير متاح" : b.price + " جنيه"
+      });
       const priceLine = a.price != null && b.price != null
         ? (a.price === b.price ? "سعر المنتجين متساوي." : "الأوفر في السعر هو " + (a.price < b.price ? a.name : b.name) + " بفارق " + Math.abs(a.price - b.price) + " جنيه.")
         : "بيانات السعر غير مكتملة، لذلك لا يمكن تحديد الأوفر.";
@@ -310,7 +315,7 @@ function storeReply(message, products, categories) {
   }
 
   const reply = budget != null && recommendIntent
-    ? "لقيت " + candidateRanked.length + " منتج سعره في حدود " + budget + " جنيه. هعرض لك أول " + selected.length + " ترشيحات، وتقدر تطلب مني باقي المنتجات."
+    ? "لقيت " + candidateRanked.length + " منتج سعره في حدود " + budget + " جنيه. كل المنتجات هتظهر لك على دفعات؛ اضغط «تحميل المزيد» عشان تتصفح الباقي وتختار بنفسك."
     : budget != null
       ? "دي المنتجات المطابقة اللي أسعارها في حدود " + budget + " جنيه حسب السعر المسجل حاليًا في المتجر:"
       : recommendIntent
