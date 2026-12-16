@@ -98,7 +98,7 @@ form button{border:0;background:#222b36;color:#fff;border-radius:18px;padding:0 
          button=document.createElement("button");button.type="button";button.className="load-more";
          button.addEventListener("click",showNext);grid.after(button);
        }
-       button.textContent="تحميل المزيد ("+(list.length-offset)+" متبقي)";
+       button.textContent="تحميل المزيد";
      }else if(button){button.remove();button=null;}
      messages.scrollTop=messages.scrollHeight;
    };
