@@ -5,24 +5,33 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>مساعد بيتنا</title>
 <style>
-*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;background:#f7f5f0;color:#222b36;min-height:100vh;padding:12px}
-.chat{max-width:520px;height:calc(100vh - 24px);min-height:420px;margin:auto;background:#fff;border:1px solid #e4dfd5;border-radius:18px;overflow:hidden;box-shadow:0 8px 30px #222b3618;display:flex;flex-direction:column}
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f7f5f0;color:#222b36;min-height:100vh;padding:10px}
+.chat{max-width:560px;height:calc(100vh - 20px);min-height:480px;margin:auto;background:#fff;border:1px solid #e4dfd5;border-radius:18px;overflow:hidden;box-shadow:0 8px 30px #222b3618;display:flex;flex-direction:column}
 header{background:#222b36;color:#fff;padding:15px 17px;font-weight:bold;font-size:18px;display:flex;justify-content:space-between;align-items:center}
 .status{font-size:11px;font-weight:normal;color:#d9e4df}
-#messages{flex:1;overflow:auto;padding:14px;background:#faf9f6}
-.msg{max-width:90%;padding:10px 12px;border-radius:13px;margin:8px 0;font-size:14px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}
+#messages{flex:1;overflow:auto;padding:12px;background:#faf9f6}
+.msg{max-width:94%;padding:10px 12px;border-radius:13px;margin:8px 0;font-size:14px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}
 .bot{background:#fff;border:1px solid #e4dfd5;margin-left:auto}.user{background:#222b36;color:#fff;margin-right:auto}
 .actions{display:flex;gap:7px;flex-wrap:wrap;padding:10px;border-top:1px solid #eee}
-.actions button{background:#fff;border:1px solid #222b36;color:#222b36;border-radius:18px;padding:8px 11px;font-size:12px}
+.actions button{background:#fff;border:1px solid #222b36;color:#222b36;border-radius:18px;padding:9px 13px;font-size:12px}
 form{display:flex;gap:8px;padding:10px;border-top:1px solid #eee}
 input{min-width:0;flex:1;border:1px solid #ddd;border-radius:18px;padding:11px;font-size:14px}
 form button{border:0;background:#222b36;color:#fff;border-radius:18px;padding:0 16px}
-.product-card{display:flex;gap:12px;align-items:center;background:#fff;border:1px solid #e4dfd5;border-radius:14px;padding:10px;margin:9px 0;direction:rtl}
-.product-card img{width:92px;height:92px;object-fit:contain;background:#f7f5f0;border-radius:10px;flex:none}
-.product-info{min-width:0;flex:1}.product-name{font-weight:bold;font-size:14px;line-height:1.5;margin-bottom:5px}
-.product-price{font-weight:bold;color:#1b6b55;margin-bottom:8px;font-size:14px}
-.product-link{display:inline-block;background:#222b36;color:#fff;text-decoration:none;border-radius:18px;padding:7px 13px;font-size:12px}
-.product-empty-image{width:92px;height:92px;display:grid;place-items:center;background:#f7f5f0;color:#8b8b8b;border-radius:10px;font-size:11px;text-align:center;flex:none}
+.section-title{font-size:15px;font-weight:bold;margin:14px 2px 8px}
+.category-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:8px 0 14px}
+.category-card{display:flex;flex-direction:column;overflow:hidden;background:#fff;border:1px solid #e4dfd5;border-radius:13px;text-decoration:none;color:#222b36}
+.category-card img{width:100%;height:112px;object-fit:cover;background:#f2f0eb}
+.category-card span{padding:9px 7px;text-align:center;font-weight:bold;font-size:13px}
+.product-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:8px 0 14px}
+.product-card{min-width:0;overflow:hidden;background:#fff;border:1px solid #e4dfd5;border-radius:13px;display:flex;flex-direction:column}
+.product-card img{width:100%;height:145px;object-fit:contain;background:#fff;padding:5px}
+.product-info{padding:9px;display:flex;flex-direction:column;align-items:flex-start;flex:1}
+.product-name{font-weight:bold;font-size:13px;line-height:1.55;margin-bottom:6px}
+.product-price{font-weight:bold;color:#1b6b55;margin:0 0 9px;font-size:14px}
+.product-link{display:block;margin-top:auto;background:#222b36;color:#fff;text-decoration:none;border-radius:18px;padding:8px 12px;font-size:12px;text-align:center;width:100%}
+.empty-image{height:145px;display:grid;place-items:center;background:#f2f0eb;color:#777;font-size:12px}
+@media(max-width:360px){.product-list{grid-template-columns:1fr}.product-card{flex-direction:row}.product-card img,.empty-image{width:110px;height:110px;flex:none}}
 </style>
 </head>
 <body>
@@ -31,85 +40,86 @@ form button{border:0;background:#222b36;color:#fff;border-radius:18px;padding:0 
 <div id="messages" aria-live="polite"></div>
 <div class="actions">
 <button type="button" data-action="products">عرض المنتجات</button>
-<button type="button" data-action="categories">الأقسام</button>
+<button type="button" data-action="categories">عرض الأقسام</button>
 </div>
-<form id="form"><input id="question" placeholder="اسأل عن منتج أو سعر..." autocomplete="off"><button>إرسال</button></form>
+<form id="form"><input id="question" placeholder="اكتب اسم منتج أو قسم..." autocomplete="off"><button>إرسال</button></form>
 </section>
 <script>
 (() => {
  const API = "https://plain-thunder-1394.abuslim68.workers.dev";
+ const STORE = "https://www.betna.shop";
  const messages = document.getElementById("messages");
  const status = document.getElementById("status");
  const input = document.getElementById("question");
  let products = [], categories = [], loaded = false;
  const add = (text, who="bot") => {
-   const el = document.createElement("div"); el.className="msg "+who; el.textContent=text; messages.appendChild(el); messages.scrollTop=messages.scrollHeight;
+   const el=document.createElement("div");el.className="msg "+who;el.textContent=text;messages.appendChild(el);messages.scrollTop=messages.scrollHeight;
  };
- const normalize = s => String(s||"").toLowerCase().replace(/[أإآ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي").trim();
+ const heading = text => {const h=document.createElement("div");h.className="section-title";h.textContent=text;messages.appendChild(h);};
+ const normalize = s => String(s||"").toLowerCase().replace(/[أإآ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي").replace(/[ًٌٍَُِّْـ]/g,"").trim();
  async function loadCatalog(){
-   try {
-     const [p,c] = await Promise.all([
+   try{
+     const [pr,cr]=await Promise.all([
        fetch(API+"/api/products").then(r=>{if(!r.ok)throw Error("products "+r.status);return r.json()}),
        fetch(API+"/api/categories").then(r=>{if(!r.ok)throw Error("categories "+r.status);return r.json()})
      ]);
-     products = Array.isArray(p) ? p : (p.data || p.products || []);
-     categories = Array.isArray(c) ? c : (c.data || c.categories || []);
-     loaded = true; status.textContent = "متصل بالمتجر";
-     add("أهلاً بيك في بيتنا 👋\nأقدر أساعدك في البحث عن المنتجات والأسعار والأقسام. اسألني عن المنتج اللي بتدور عليه.");
-   } catch(e) {
-     status.textContent = "تعذر الاتصال";
-     add("أهلاً بيك في بيتنا 👋\nحصلت مشكلة في الاتصال ببيانات المتجر. جرّب تاني بعد شوية أو تواصل مع خدمة العملاء.");
-   }
+     products=Array.isArray(pr)?pr:(pr.data||pr.products||[]);
+     categories=Array.isArray(cr)?cr:(cr.data||cr.categories||[]);
+     products=products.filter(p=>p && p.hidden!==true);
+     categories=categories.filter(c=>c && c.hidden!==true);
+     loaded=true;status.textContent="متصل بالمتجر";
+     add("أهلاً بيك في بيتنا 👋\nاختار عرض المنتجات أو الأقسام، أو اكتب اسم الحاجة اللي بتدور عليها.");
+   }catch(e){status.textContent="تعذر الاتصال";add("حصلت مشكلة في تحميل بيانات المتجر. حدّث الصفحة وجرب تاني.");}
  }
- function imageOf(p){
-   const first = Array.isArray(p.images) ? p.images[0] : p.images;
-   if(typeof first === "string") return first;
-   if(first && typeof first === "object") return first.url || first.src || first.image_url || "";
-   return p.image_url || p.image || p.thumb || p.thumbnail || p.main_image || p.product_image || "";
- }
- function linkOf(p){
-   return p.url || p.product_url || p.permalink || p.link || (p.slug ? "https://www.betna.shop/products/"+p.slug : "");
- }
- function renderProducts(list){
-   if(!list.length){add("ملقتش منتجات مطابقة. جرّب تكتب اسم مختلف أو اختار عرض المنتجات.");return;}
-   const intro=document.createElement("div");intro.className="msg bot";intro.textContent="لقيت لك المنتجات دي:";messages.appendChild(intro);
-   list.slice(0,8).forEach(p=>{
-     const card=document.createElement("article");card.className="product-card";
-     const imgUrl=imageOf(p);
-     if(imgUrl){
-       const img=document.createElement("img");img.src=imgUrl;img.alt=p.name||p.title||"صورة المنتج";img.loading="lazy";
-       img.onerror=()=>{const fallback=document.createElement("div");fallback.className="product-empty-image";fallback.textContent="الصورة غير متاحة";img.replaceWith(fallback)};
-       card.appendChild(img);
-     } else {
-       const noimg=document.createElement("div");noimg.className="product-empty-image";noimg.textContent="لا توجد صورة";card.appendChild(noimg);
-     }
-     const info=document.createElement("div");info.className="product-info";
-     const name=document.createElement("div");name.className="product-name";name.textContent=p.name||p.title||"منتج";
-     const price=document.createElement("div");price.className="product-price";
-     const value=p.sale_price ?? p.price;
-     price.textContent=value!=null ? "السعر: "+value+" جنيه" : "السعر غير متاح";
-     info.append(name,price);
-     const href=linkOf(p);
-     if(href){const a=document.createElement("a");a.className="product-link";a.href=href;a.target="_blank";a.rel="noopener";a.textContent="عرض المنتج";info.appendChild(a)}
-     card.appendChild(info);messages.appendChild(card);
+ function productUrl(p){return p.slug?STORE+"/products/"+encodeURIComponent(p.slug):"";}
+ function categoryUrl(c){return c.slug?STORE+"/collections/"+encodeURIComponent(c.slug):"";}
+ function renderCategories(){
+   const list=categories.filter(c=>c.name);
+   if(!list.length){add("الأقسام مش متاحة حاليًا.");return;}
+   heading("أقسام متجر بيتنا");
+   const grid=document.createElement("div");grid.className="category-grid";
+   list.forEach(c=>{
+     const a=document.createElement("a");a.className="category-card";a.href=categoryUrl(c)||STORE;a.target="_blank";a.rel="noopener";
+     const img=document.createElement("img");img.src=c.thumb||"";img.alt=c.name;img.loading="lazy";
+     img.onerror=()=>{img.style.display="none";};
+     const name=document.createElement("span");name.textContent=c.name;
+     a.append(img,name);grid.appendChild(a);
    });
-   messages.scrollTop=messages.scrollHeight;
+   messages.appendChild(grid);messages.scrollTop=messages.scrollHeight;
+ }
+ function renderProducts(list,title="منتجات بيتنا"){
+   const found=list.filter(p=>p.name);
+   if(!found.length){add("ملقتش منتجات مطابقة. جرّب تكتب اسم المنتج بشكل أقصر.");return;}
+   heading(title);
+   const grid=document.createElement("div");grid.className="product-list";
+   found.slice(0,20).forEach(p=>{
+     const card=document.createElement("article");card.className="product-card";
+     const img=document.createElement("img");img.src=p.thumb||"";img.alt=p.name;img.loading="lazy";
+     img.onerror=()=>{const x=document.createElement("div");x.className="empty-image";x.textContent="الصورة غير متاحة";img.replaceWith(x);};
+     card.appendChild(img);
+     const info=document.createElement("div");info.className="product-info";
+     const name=document.createElement("div");name.className="product-name";name.textContent=p.name;
+     const price=document.createElement("div");price.className="product-price";
+     const val=p.sale_price!=null&&Number(p.sale_price)>0?p.sale_price:p.price;
+     price.textContent=val!=null?Number(val).toLocaleString("ar-EG")+" جنيه":"السعر غير متاح";
+     info.append(name,price);
+     const href=productUrl(p);
+     if(href){const a=document.createElement("a");a.className="product-link";a.href=href;a.target="_blank";a.rel="noopener";a.textContent="عرض المنتج والطلب";info.appendChild(a);}
+     card.appendChild(info);grid.appendChild(card);
+   });
+   messages.appendChild(grid);messages.scrollTop=messages.scrollHeight;
  }
  function answer(q){
+   if(!loaded){add("بيانات المتجر لسه بتتحمّل. استنى لحظة وجرب تاني.");return;}
    const n=normalize(q);
-   if(!loaded){add("بيانات المتجر لسه مش جاهزة. جرّب بعد لحظات.");return;}
-   if(n.includes("قسم")||n.includes("اقسام")){
-     add(categories.length ? "الأقسام المتاحة:\n"+categories.slice(0,30).map(x=>"• "+(x.name||x.title||"قسم")).join("\n") : "مش قادر أجيب الأقسام حاليًا."); return;
-   }
-   if(n.includes("منتج")||n.includes("المنتجات")||n.includes("كل المنتجات")){
-     renderProducts(products.slice(0,8)); return;
-   }
-   const matches=products.filter(p=>normalize([p.name,p.description,p.sku].join(" ")).includes(n)).slice(0,8);
-   if(matches.length){renderProducts(matches);return;}
-   const words=n.split(/\s+/).filter(w=>w.length>2);
-   const loose=products.filter(p=>words.some(w=>normalize([p.name,p.description].join(" ")).includes(w))).slice(0,8);
-   if(loose.length){renderProducts(loose);return;}
-   add("مش لاقي المنتج بالوصف ده في بيانات المتجر. جرّب تكتب اسم المنتج بشكل أقصر، أو اختار عرض المنتجات.");
+   if(n==="الاقسام"||n.includes("قسم")||n.includes("اقسام")){renderCategories();return;}
+   if(n==="المنتجات"||n.includes("كل المنتجات")||n.includes("عرض المنتجات")||n==="منتج"){renderProducts(products.slice(0,20));return;}
+   const words=n.split(/\s+/).filter(w=>w.length>1);
+   const matches=products.filter(p=>words.some(w=>normalize(p.name).includes(w)));
+   if(matches.length){renderProducts(matches,"المنتجات المطابقة لبحثك");return;}
+   const cats=categories.filter(c=>words.some(w=>normalize(c.name).includes(w)));
+   if(cats.length){renderCategories();return;}
+   add("مش لاقي نتيجة مطابقة. جرّب اسم أبسط، أو اختار عرض المنتجات أو الأقسام.");
  }
  document.querySelectorAll("[data-action]").forEach(b=>b.addEventListener("click",()=>{add(b.textContent,"user");answer(b.dataset.action==="categories"?"الأقسام":"المنتجات")}));
  document.getElementById("form").addEventListener("submit",e=>{e.preventDefault();const q=input.value.trim();if(!q)return;add(q,"user");input.value="";answer(q)});
