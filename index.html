@@ -30,6 +30,7 @@ form button{border:0;background:#222b36;color:#fff;border-radius:18px;padding:0 
 .product-name{font-weight:bold;font-size:13px;line-height:1.55;margin-bottom:6px}
 .product-price{font-weight:bold;color:#1b6b55;margin:0 0 9px;font-size:14px}
 .product-link{display:block;margin-top:auto;background:#222b36;color:#fff;text-decoration:none;border-radius:18px;padding:8px 12px;font-size:12px;text-align:center;width:100%}
+.load-more{display:block;margin:10px auto 16px;border:1px solid #222b36;background:#fff;color:#222b36;border-radius:20px;padding:10px 18px;font-size:13px}
 .empty-image{height:145px;display:grid;place-items:center;background:#f2f0eb;color:#777;font-size:12px}
 @media(max-width:360px){.product-list{grid-template-columns:1fr}.product-card{flex-direction:row}.product-card img,.empty-image{width:110px;height:110px;flex:none}}
 </style>
@@ -87,12 +88,28 @@ form button{border:0;background:#222b36;color:#fff;border-radius:18px;padding:0 
    });
    messages.appendChild(grid);messages.scrollTop=messages.scrollHeight;
  }
+ function renderBatches(grid,list,makeCard,batchSize=20){
+   let offset=0,button=null;
+   const showNext=()=>{
+     list.slice(offset,offset+batchSize).forEach(item=>grid.appendChild(makeCard(item)));
+     offset=Math.min(offset+batchSize,list.length);
+     if(offset<list.length){
+       if(!button){
+         button=document.createElement("button");button.type="button";button.className="load-more";
+         button.addEventListener("click",showNext);grid.after(button);
+       }
+       button.textContent="تحميل المزيد ("+(list.length-offset)+" متبقي)";
+     }else if(button){button.remove();button=null;}
+     messages.scrollTop=messages.scrollHeight;
+   };
+   showNext();
+ }
  function renderProducts(list,title="منتجات بيتنا"){
    const found=list.filter(p=>p.name);
    if(!found.length){add("ملقتش منتجات مطابقة. جرّب تكتب اسم المنتج بشكل أقصر.");return;}
    heading(title);
    const grid=document.createElement("div");grid.className="product-list";
-   found.slice(0,20).forEach(p=>{
+   renderBatches(grid,found,p=>{
      const card=document.createElement("article");card.className="product-card";
      const img=document.createElement("img");img.src=p.thumb||"";img.alt=p.name;img.loading="lazy";
      img.onerror=()=>{const x=document.createElement("div");x.className="empty-image";x.textContent="الصورة غير متاحة";img.replaceWith(x);};
@@ -105,16 +122,16 @@ form button{border:0;background:#222b36;color:#fff;border-radius:18px;padding:0 
      info.append(name,price);
      const href=productUrl(p);
      if(href){const a=document.createElement("a");a.className="product-link";a.href=href;a.target="_blank";a.rel="noopener";a.textContent="عرض المنتج والطلب";info.appendChild(a);}
-     card.appendChild(info);grid.appendChild(card);
+     card.appendChild(info);return card;
    });
    messages.appendChild(grid);messages.scrollTop=messages.scrollHeight;
  }
 
  function renderAIProducts(list){
    if(!Array.isArray(list)||!list.length)return;
-   heading("منتجات ممكن تناسب طلبك");
+   heading("المنتجات المطابقة لطلبك");
    const grid=document.createElement("div");grid.className="product-list";
-   list.slice(0,8).forEach(p=>{
+   renderBatches(grid,list,p=>{
      const card=document.createElement("article");card.className="product-card";
      const img=document.createElement("img");img.src=p.image||"";img.alt=p.name||"";img.loading="lazy";
      img.onerror=()=>{const x=document.createElement("div");x.className="empty-image";x.textContent="الصورة غير متاحة";img.replaceWith(x);};
@@ -125,10 +142,11 @@ form button{border:0;background:#222b36;color:#fff;border-radius:18px;padding:0 
      price.textContent=p.price!=null?Number(p.price).toLocaleString("ar-EG")+" جنيه":"السعر غير متاح";
      info.append(name,price);
      if(p.url){const a=document.createElement("a");a.className="product-link";a.href=p.url;a.target="_blank";a.rel="noopener";a.textContent="عرض المنتج والطلب";info.appendChild(a);}
-     card.appendChild(info);grid.appendChild(card);
+     card.appendChild(info);return card;
    });
    messages.appendChild(grid);messages.scrollTop=messages.scrollHeight;
  }
+
  const history=[];
  async function askAI(q){
    if(!loaded){add("بيانات المتجر لسه بتتحمّل. استنى لحظة وجرب تاني.");return;}
@@ -155,7 +173,7 @@ form button{border:0;background:#222b36;color:#fff;border-radius:18px;padding:0 
    if(!loaded){add("بيانات المتجر لسه بتتحمّل. استنى لحظة وجرب تاني.");return;}
    const n=normalize(q);
    if(n==="الاقسام"||n.includes("قسم")||n.includes("اقسام")){renderCategories();return;}
-   if(n==="المنتجات"||n.includes("كل المنتجات")||n.includes("عرض المنتجات")||n==="منتج"){renderProducts(products.slice(0,20));return;}
+   if(n==="المنتجات"||n.includes("كل المنتجات")||n.includes("عرض المنتجات")||n==="منتج"){renderProducts(products);return;}
    askAI(q);
  }
  document.querySelectorAll("[data-action]").forEach(b=>b.addEventListener("click",()=>{add(b.textContent,"user");answer(b.dataset.action==="categories"?"الأقسام":"المنتجات")}));
