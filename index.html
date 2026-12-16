@@ -5,18 +5,88 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>مساعد بيتنا</title>
 <style>
-*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;background:#f7f5f0;color:#222b36;display:grid;place-items:center;min-height:100vh}
-.panel{width:min(92%,420px);background:#fff;border:1px solid #e4dfd5;border-radius:18px;overflow:hidden;box-shadow:0 8px 30px #222b3618}
-header{background:#222b36;color:white;padding:18px;font-weight:bold;font-size:20px}
-main{padding:20px;line-height:1.8} .note{background:#f7f5f0;border-radius:12px;padding:14px}
+*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;background:#f7f5f0;color:#222b36;min-height:100vh;padding:12px}
+.chat{max-width:520px;height:calc(100vh - 24px);min-height:420px;margin:auto;background:#fff;border:1px solid #e4dfd5;border-radius:18px;overflow:hidden;box-shadow:0 8px 30px #222b3618;display:flex;flex-direction:column}
+header{background:#222b36;color:#fff;padding:15px 17px;font-weight:bold;font-size:18px;display:flex;justify-content:space-between;align-items:center}
+.status{font-size:11px;font-weight:normal;color:#d9e4df}
+#messages{flex:1;overflow:auto;padding:14px;background:#faf9f6}
+.msg{max-width:90%;padding:10px 12px;border-radius:13px;margin:8px 0;font-size:14px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}
+.bot{background:#fff;border:1px solid #e4dfd5;margin-left:auto}.user{background:#222b36;color:#fff;margin-right:auto}
+.actions{display:flex;gap:7px;flex-wrap:wrap;padding:10px;border-top:1px solid #eee}
+.actions button{background:#fff;border:1px solid #222b36;color:#222b36;border-radius:18px;padding:8px 11px;font-size:12px}
+form{display:flex;gap:8px;padding:10px;border-top:1px solid #eee}
+input{min-width:0;flex:1;border:1px solid #ddd;border-radius:18px;padding:11px;font-size:14px}
+form button{border:0;background:#222b36;color:#fff;border-radius:18px;padding:0 16px}
+a{color:#1b6b55}
 </style>
 </head>
 <body>
-<section class="panel">
-<header>مساعد بيتنا</header>
-<main>
-<div class="note">أهلاً بيك في بيتنا 👋<br>تم تحميل صفحة المساعد بنجاح. دي صفحة اختبار لاستضافة واجهة الشات بوت.</div>
-</main>
+<section class="chat">
+<header><span>مساعد بيتنا</span><span class="status" id="status">جاري الاتصال بالمتجر...</span></header>
+<div id="messages" aria-live="polite"></div>
+<div class="actions">
+<button type="button" data-action="products">عرض المنتجات</button>
+<button type="button" data-action="categories">الأقسام</button>
+</div>
+<form id="form"><input id="question" placeholder="اسأل عن منتج أو سعر..." autocomplete="off"><button>إرسال</button></form>
 </section>
+<script>
+(() => {
+ const API = "https://plain-thunder-1394.abuslim68.workers.dev";
+ const messages = document.getElementById("messages");
+ const status = document.getElementById("status");
+ const input = document.getElementById("question");
+ let products = [], categories = [], loaded = false;
+ const add = (text, who="bot") => {
+   const el = document.createElement("div"); el.className="msg "+who; el.textContent=text; messages.appendChild(el); messages.scrollTop=messages.scrollHeight;
+ };
+ const normalize = s => String(s||"").toLowerCase().replace(/[أإآ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي").trim();
+ async function loadCatalog(){
+   try {
+     const [p,c] = await Promise.all([
+       fetch(API+"/api/products").then(r=>{if(!r.ok)throw Error("products "+r.status);return r.json()}),
+       fetch(API+"/api/categories").then(r=>{if(!r.ok)throw Error("categories "+r.status);return r.json()})
+     ]);
+     products = Array.isArray(p) ? p : (p.data || p.products || []);
+     categories = Array.isArray(c) ? c : (c.data || c.categories || []);
+     loaded = true; status.textContent = "متصل بالمتجر";
+     add("أهلاً بيك في بيتنا 👋\nأقدر أساعدك في البحث عن المنتجات والأسعار والأقسام. اسألني عن المنتج اللي بتدور عليه.");
+   } catch(e) {
+     status.textContent = "تعذر الاتصال";
+     add("أهلاً بيك في بيتنا 👋\nحصلت مشكلة في الاتصال ببيانات المتجر. جرّب تاني بعد شوية أو تواصل مع خدمة العملاء.");
+   }
+ }
+ function productText(p){
+   const name=p.name || p.title || "منتج";
+   const price=p.sale_price || p.price;
+   const desc=String(p.description||"").replace(/<[^>]*>/g," ").replace(/\s+/g," ").trim();
+   const url=p.slug ? "https://www.betna.shop/products/"+p.slug : "";
+   return "• "+name+(price!=null ? "\nالسعر: "+price+" جنيه":"")+(desc ? "\n"+desc.slice(0,180):"")+(url ? "\nرابط المنتج: "+url:"");
+ }
+ function showProducts(list){
+   if(!list.length){add("ملقتش منتجات مطابقة. جرّب تكتب اسم مختلف أو اختار عرض المنتجات.");return;}
+   add("لقيت لك المنتجات دي:\n\n"+list.slice(0,8).map(productText).join("\n\n"));
+ }
+ function answer(q){
+   const n=normalize(q);
+   if(!loaded){add("بيانات المتجر لسه مش جاهزة. جرّب بعد لحظات.");return;}
+   if(n.includes("قسم")||n.includes("اقسام")){
+     add(categories.length ? "الأقسام المتاحة:\n"+categories.slice(0,30).map(x=>"• "+(x.name||x.title||"قسم")).join("\n") : "مش قادر أجيب الأقسام حاليًا."); return;
+   }
+   if(n.includes("منتج")||n.includes("المنتجات")||n.includes("كل المنتجات")){
+     showProducts(products.slice(0,8)); return;
+   }
+   const matches=products.filter(p=>normalize([p.name,p.description,p.sku].join(" ")).includes(n)).slice(0,8);
+   if(matches.length){showProducts(matches);return;}
+   const words=n.split(/\s+/).filter(w=>w.length>2);
+   const loose=products.filter(p=>words.some(w=>normalize([p.name,p.description].join(" ")).includes(w))).slice(0,8);
+   if(loose.length){showProducts(loose);return;}
+   add("مش لاقي المنتج بالوصف ده في بيانات المتجر. جرّب تكتب اسم المنتج بشكل أقصر، أو اختار عرض المنتجات.");
+ }
+ document.querySelectorAll("[data-action]").forEach(b=>b.addEventListener("click",()=>{add(b.textContent,"user");answer(b.dataset.action==="categories"?"الأقسام":"المنتجات")}));
+ document.getElementById("form").addEventListener("submit",e=>{e.preventDefault();const q=input.value.trim();if(!q)return;add(q,"user");input.value="";answer(q)});
+ loadCatalog();
+})();
+</script>
 </body>
 </html>
