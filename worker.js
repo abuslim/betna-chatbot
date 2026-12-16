@@ -245,6 +245,27 @@ export default {
       );
     }
 
+    if (url.pathname === "/api/products-debug") {
+      const checks = [];
+      for (const params of ["page=1&limit=100", "page=2&limit=100", "page=1&limit=200"]) {
+        const response = await fetch(API_BASE + "/products?" + params, {
+          headers: { "Api-Key": env.EASYORDERS_API_KEY, "Accept": "application/json" }
+        });
+        let body = {};
+        try { body = await response.json(); } catch {}
+        const list = unwrapList(body, ["products"]);
+        checks.push({
+          query: params,
+          status: response.status,
+          count: list.length,
+          topLevelKeys: body && typeof body === "object" && !Array.isArray(body) ? Object.keys(body) : [],
+          dataKeys: body && body.data && !Array.isArray(body.data) && typeof body.data === "object" ? Object.keys(body.data) : [],
+          meta: body && (body.meta || body.pagination || body.links || body.total || body.totalPages || body.last_page) || null
+        });
+      }
+      return Response.json({ checks }, { headers: { ...headers, "Cache-Control": "no-store" } });
+    }
+
     let endpoint;
     if (url.pathname === "/api/products") endpoint = "/products";
     else if (url.pathname === "/api/categories") endpoint = "/categories/";
