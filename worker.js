@@ -137,7 +137,7 @@ function storeReply(message, products, categories) {
     "ممكن","لو","سمحت","عندكم","عندك","عايزه","هو","هي","بكام","كام",
     "السعر","سعر","سعره","اسعار","اسعارها","الاسعار","المنتجات","منتجات",
     "عرض","وريني","اعرض","كل","متاح","المتاح","موجود","موجوده","المتاحه",
-    "بالصور","صوره","صور","الاقسام","اقسام","قسم","رشح","رشحلي","رشحولي",
+    "بالصور","صوره","صور","الاقسام","اقسام","قسم","رشح","رشحلي","رشحولي","منتج","منتجات","حدود","جنيه","لحد","اقل","ميزانيه","ميزانيتي",
     "مناسب","مناسبه","ابعت","ابعتلي","صورته","رابطه","رابط","رابطه",
     "تفاصيل","معلومات","منتج","حاجه","الحاجه","اسمه","المتجر","مش","لي","ل","مع","عند","اي","عايز","عايزه","شهر","شهور"
   ]);
@@ -251,8 +251,16 @@ function storeReply(message, products, categories) {
       const comparison = a.price != null && b.price != null
         ? (a.price === b.price ? "سعر المنتجين متساوي." : "الأوفر من حيث السعر هو " + (a.price < b.price ? a.name : b.name) + ".")
         : "بيانات السعر غير مكتملة، لذلك مش هقدر أحدد الأوفر.";
-      return { reply: "مقارنة حسب البيانات المتاحة في المتجر:\n١) " + a.name + " — " + (a.price == null ? "السعر غير متاح" : a.price + " جنيه") + "\n٢) " + b.name + " — " + (b.price == null ? "السعر غير متاح" : b.price + " جنيه") + "\n" + comparison + "\nالمقارنة هنا في السعر فقط؛ تفاصيل الخامات والمواصفات لازم تكون مسجلة في بيانات المنتج.", products: [a, b] };
+      return { reply: "مقارنة حسب البيانات المتاحة في المتجر:\n١) " + a.name + " — " + (a.price == null ? "السعر غير متاح" : a.price + " جنيه") + "\n٢) " + b.name + " — " + (b.price == null ? "السعر غير متاح" : b.price + " جنيه") + "\n" + comparison + "\nالمقارنة هنا في السعر فقط؛ تفاصيل الخامات والمواصفات لازم تكون مسجلة في بيانات المنتج.", products: [a, b], mode: "comparison" };
     }
+  }
+  if (budget != null && recommendIntent && words.length === 0) {
+    candidateRanked = visible.map(product => {
+      const rawPrice = product.sale_price != null && Number(product.sale_price) > 0 ? product.sale_price : product.price;
+      const price = Number(rawPrice);
+      return { product, score: 0, nameScore: 0, budgetPrice: price };
+    }).filter(item => Number.isFinite(item.budgetPrice) && item.budgetPrice > 0 && item.budgetPrice <= budget)
+      .sort((a, b) => a.budgetPrice - b.budgetPrice);
   }
   const chosenRanked = recommendIntent ? candidateRanked.slice(0, 3) : (broadIntent ? ranked : candidateRanked.slice(0, 20));
   const selected = chosenRanked.map(item => publicProduct(item.product));
@@ -266,15 +274,17 @@ function storeReply(message, products, categories) {
     };
   }
 
-  const reply = budget != null
-    ? "دي المنتجات المطابقة اللي أسعارها في حدود " + budget + " جنيه حسب السعر المسجل حاليًا في المتجر:"
-    : recommendIntent
-      ? "دي أقرب 3 ترشيحات لطلبك حسب أسماء المنتجات وبياناتها المتاحة في المتجر:"
+  const reply = budget != null && recommendIntent
+    ? "لقيت " + candidateRanked.length + " منتج سعره في حدود " + budget + " جنيه. هعرض لك أول " + selected.length + " ترشيحات، وتقدر تطلب مني باقي المنتجات."
+    : budget != null
+      ? "دي المنتجات المطابقة اللي أسعارها في حدود " + budget + " جنيه حسب السعر المسجل حاليًا في المتجر:"
+      : recommendIntent
+        ? "دي أقرب 3 ترشيحات لطلبك حسب أسماء المنتجات وبياناتها المتاحة في المتجر:"
       : broadIntent
         ? "دي المنتجات المتاحة في متجر بيتنا. تقدر تتصفحها بالصور والأسعار وتفتح أي منتج للطلب:"
         : "لقيت المنتجات المطابقة لطلبك في متجر بيتنا، بالصور والأسعار وروابط الطلب:";
 
-  return { reply, products: selected };
+  return { reply, products: selected, mode: compareIntent ? "comparison" : "products" };
 }
 
 async function handleChat(request, env, headers) {
