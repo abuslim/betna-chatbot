@@ -109,17 +109,52 @@ form button{border:0;background:#222b36;color:#fff;border-radius:18px;padding:0 
    });
    messages.appendChild(grid);messages.scrollTop=messages.scrollHeight;
  }
+
+ function renderAIProducts(list){
+   if(!Array.isArray(list)||!list.length)return;
+   heading("منتجات ممكن تناسب طلبك");
+   const grid=document.createElement("div");grid.className="product-list";
+   list.slice(0,8).forEach(p=>{
+     const card=document.createElement("article");card.className="product-card";
+     const img=document.createElement("img");img.src=p.image||"";img.alt=p.name||"";img.loading="lazy";
+     img.onerror=()=>{const x=document.createElement("div");x.className="empty-image";x.textContent="الصورة غير متاحة";img.replaceWith(x);};
+     card.appendChild(img);
+     const info=document.createElement("div");info.className="product-info";
+     const name=document.createElement("div");name.className="product-name";name.textContent=p.name||"";
+     const price=document.createElement("div");price.className="product-price";
+     price.textContent=p.price!=null?Number(p.price).toLocaleString("ar-EG")+" جنيه":"السعر غير متاح";
+     info.append(name,price);
+     if(p.url){const a=document.createElement("a");a.className="product-link";a.href=p.url;a.target="_blank";a.rel="noopener";a.textContent="عرض المنتج والطلب";info.appendChild(a);}
+     card.appendChild(info);grid.appendChild(card);
+   });
+   messages.appendChild(grid);messages.scrollTop=messages.scrollHeight;
+ }
+ const history=[];
+ async function askAI(q){
+   if(!loaded){add("بيانات المتجر لسه بتتحمّل. استنى لحظة وجرب تاني.");return;}
+   input.disabled=true;
+   try{
+     const response=await fetch(API+"/api/chat",{
+       method:"POST",
+       headers:{"Content-Type":"application/json"},
+       body:JSON.stringify({message:q,history:history.slice(-6)})
+     });
+     const data=await response.json().catch(()=>({}));
+     if(!response.ok)throw Error(data.detail||data.error||"تعذر الاتصال بالمساعد");
+     const reply=String(data.reply||"معلش، مقدرتش أجهز رد دلوقتي.");
+     add(reply);
+     history.push({role:"user",content:q},{role:"assistant",content:reply});
+     if(Array.isArray(data.products))renderAIProducts(data.products);
+   }catch(e){
+     add("المساعد الذكي مش متاح دلوقتي. تقدر تستخدم أزرار عرض المنتجات والأقسام أو تجرب تاني بعد شوية.");
+   }finally{input.disabled=false;input.focus();}
+ }
  function answer(q){
    if(!loaded){add("بيانات المتجر لسه بتتحمّل. استنى لحظة وجرب تاني.");return;}
    const n=normalize(q);
    if(n==="الاقسام"||n.includes("قسم")||n.includes("اقسام")){renderCategories();return;}
    if(n==="المنتجات"||n.includes("كل المنتجات")||n.includes("عرض المنتجات")||n==="منتج"){renderProducts(products.slice(0,20));return;}
-   const words=n.split(/\s+/).filter(w=>w.length>1);
-   const matches=products.filter(p=>words.some(w=>normalize(p.name).includes(w)));
-   if(matches.length){renderProducts(matches,"المنتجات المطابقة لبحثك");return;}
-   const cats=categories.filter(c=>words.some(w=>normalize(c.name).includes(w)));
-   if(cats.length){renderCategories();return;}
-   add("مش لاقي نتيجة مطابقة. جرّب اسم أبسط، أو اختار عرض المنتجات أو الأقسام.");
+   askAI(q);
  }
  document.querySelectorAll("[data-action]").forEach(b=>b.addEventListener("click",()=>{add(b.textContent,"user");answer(b.dataset.action==="categories"?"الأقسام":"المنتجات")}));
  document.getElementById("form").addEventListener("submit",e=>{e.preventDefault();const q=input.value.trim();if(!q)return;add(q,"user");input.value="";answer(q)});
