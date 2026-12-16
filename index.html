@@ -216,7 +216,7 @@ form button{border:1px solid #72f5ff;background:#087aa8cc;color:#fff;border-radi
    if(n==="المنتجات"||n.includes("كل المنتجات")||n.includes("عرض المنتجات")||n==="منتج"){renderProducts(products);return;}
    askAI(q);
  }
- document.querySelectorAll("[data-action]").forEach(b=>b.addEventListener("click",()=>{add(b.textContent,"user");answer(b.dataset.action==="categories"?"الأقسام":"المنتجات")}));
+ document.querySelectorAll("[data-action]").forEach(b=>b.addEventListener("click",()=>{add(b.textContent,"user");if(!loaded){add("بيانات المتجر لسه بتتحمّل. استنى لحظة وجرب تاني.");return;}if(b.dataset.action==="categories"){renderCategories();return;}if(b.dataset.action==="products"){renderProducts(products,"منتجات بيتنا");return;}}));
  document.getElementById("form").addEventListener("submit",e=>{e.preventDefault();const q=input.value.trim();if(!q)return;add(q,"user");input.value="";answer(q)});
  loadCatalog();
 })();
