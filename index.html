@@ -31,6 +31,13 @@ form button{border:0;background:#222b36;color:#fff;border-radius:18px;padding:0 
 .product-price{font-weight:bold;color:#1b6b55;margin:0 0 9px;font-size:14px}
 .product-link{display:block;margin-top:auto;background:#222b36;color:#fff;text-decoration:none;border-radius:18px;padding:8px 12px;font-size:12px;text-align:center;width:100%}
 .load-more{display:block;margin:10px auto 16px;border:1px solid #222b36;background:#fff;color:#222b36;border-radius:20px;padding:10px 18px;font-size:13px}
+.comparison-wrap{overflow-x:auto;margin:10px 0 14px;border:1px solid #e4dfd5;border-radius:12px;background:#fff}
+.comparison-table{width:100%;border-collapse:collapse;font-size:12px;line-height:1.6}
+.comparison-table th,.comparison-table td{padding:10px 8px;border-bottom:1px solid #eee;text-align:right;vertical-align:top;min-width:95px}
+.comparison-table th{background:#f2f0eb;font-weight:bold}
+.comparison-table tr:last-child td{border-bottom:0}
+.comparison-table td:first-child{font-weight:bold;min-width:72px;color:#384454}
+
 .empty-image{height:145px;display:grid;place-items:center;background:#f2f0eb;color:#777;font-size:12px}
 @media(max-width:360px){.product-list{grid-template-columns:1fr}.product-card{flex-direction:row}.product-card img,.empty-image{width:110px;height:110px;flex:none}}
 </style>
@@ -139,6 +146,22 @@ form button{border:0;background:#222b36;color:#fff;border-radius:18px;padding:0 
    messages.scrollTop += titleElement.getBoundingClientRect().top-messages.getBoundingClientRect().top-12;
  }
 
+ function renderComparison(rows){
+   if(!rows.length)return;
+   heading("مقارنة المواصفات المسجلة في المتجر");
+   const wrap=document.createElement("div");wrap.className="comparison-wrap";
+   const table=document.createElement("table");table.className="comparison-table";
+   const head=document.createElement("tr");
+   ["وجه المقارنة","المنتج الأول","المنتج الثاني"].forEach(label=>{const th=document.createElement("th");th.textContent=label;head.appendChild(th);});
+   const thead=document.createElement("thead");thead.appendChild(head);table.appendChild(thead);
+   const tbody=document.createElement("tbody");
+   rows.forEach(row=>{
+     const tr=document.createElement("tr");
+     [row.label,row.first||"غير مسجل في المتجر",row.second||"غير مسجل في المتجر"].forEach(value=>{const td=document.createElement("td");td.textContent=value;tr.appendChild(td);});
+     tbody.appendChild(tr);
+   });
+   table.appendChild(tbody);wrap.appendChild(table);messages.appendChild(wrap);
+ }
  function renderAIProducts(list, mode){
    if(!Array.isArray(list)||!list.length)return;
    const titleElement=heading(mode==="comparison" ? "المنتجان محل المقارنة — كل منتج في كارت مستقل" : "المنتجات المطابقة لطلبك");
@@ -176,6 +199,7 @@ form button{border:0;background:#222b36;color:#fff;border-radius:18px;padding:0 
      const reply=String(data.reply||"معلش، مقدرتش أجهز رد دلوقتي.");
      add(reply);
      history.push({role:"user",content:q},{role:"assistant",content:reply});
+     if(data.mode==="comparison"&&Array.isArray(data.comparison))renderComparison(data.comparison);
      if(Array.isArray(data.products))renderAIProducts(data.products,data.mode);
    }catch(e){
      status.textContent="تعذر الرد";
