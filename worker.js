@@ -141,9 +141,8 @@ async function handleChat(request, env, headers) {
       headers: {
         "Content-Type": "application/json",
         "x-goog-api-key": env.GEMINI_API_KEY,
-        "Api-Revision": "2026-05-20"
       },
-      body: JSON.stringify({ model: GEMINI_MODEL, input: prompt })
+      body: JSON.stringify({ model: GEMINI_MODEL, input: prompt, store: false })
     });
   } catch {
     return Response.json({ error: "تعذر الاتصال بخدمة المساعد حاليًا." }, { status: 502, headers });
