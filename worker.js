@@ -148,9 +148,14 @@ function storeReply(message, products, categories) {
   const visible = products.filter(p => p && p.hidden !== true && p.name);
   const categoryIntent = /(^| )(الاقسام|اقسام|قسم|التصنيفات|تصنيفات)( |$)/.test(q);
   const categoryLabel = c => normalize(c && (c.name || c.title || c.category_name || c.label) || "");
+  const explicitCategoryRequest = /(^| )(قسم|تصنيف)( |$)/.test(q);
   const categoryMatches = categories.filter(c => {
     const label = categoryLabel(c);
-    return label && words.some(word => word.length >= 3 && (label.includes(word) || word.includes(label)));
+    const labelWords = label.split(/\\s+/).filter(Boolean);
+    return label && (
+      (explicitCategoryRequest && words.some(word => word.length >= 3 && (label.includes(word) || word.includes(label)))) ||
+      (!explicitCategoryRequest && labelWords.length === 1 && words.includes(label))
+    );
   });
   const categoryProductMatches = (p, category) => {
     const targetName = categoryLabel(category);
@@ -204,6 +209,14 @@ function storeReply(message, products, categories) {
     };
   }
 
+  const keywordMap = {
+    "مفروشات": ["مرتبه", "مخده", "لحاف", "مفرش", "ملايه", "كفر", "ستاره", "بطانيه", "غطاء", "كنبه"],
+    "غرف": ["سرير", "مرتبه", "دولاب", "تسريحه", "كومودينو"],
+    "نوم": ["سرير", "مرتبه", "مخده", "لحاف", "ملايه"]
+  };
+  const expandedWords = [...new Set(words.flatMap(word => keywordMap[word] || []))]
+    .filter(word => !words.includes(word));
+
   const ranked = visible.map(product => {
     const nameText = normalize(product.name);
     const extraText = normalize([
@@ -211,7 +224,9 @@ function storeReply(message, products, categories) {
       product.category && (product.category.name || product.category.title),
       product.brand
     ].filter(Boolean).join(" "));
-    const nameScore = words.reduce((sum, word) => sum + (nameText.includes(word) ? (word.length >= 4 ? 3 : 2) : 0), 0);
+    const directNameScore = words.reduce((sum, word) => sum + (nameText.includes(word) ? (word.length >= 4 ? 3 : 2) : 0), 0);
+    const synonymNameScore = expandedWords.reduce((sum, word) => sum + (nameText.includes(word) ? 2 : 0), 0);
+    const nameScore = directNameScore + synonymNameScore;
     const extraScore = words.reduce((sum, word) => sum + (extraText.includes(word) ? (word.length >= 4 ? 1 : 0) : 0), 0);
     return { product, score: nameScore + extraScore, nameScore };
   }).filter(item => broadIntent || (item.nameScore > 0 && item.score >= 2))
@@ -272,14 +287,18 @@ async function handleChat(request, env, headers) {
   const categoryQueryWords = normalizedMessage.split(/\s+/).filter(word =>
     word.length >= 3 && !new Set(["عندكم","عايز","عاوزه","ممكن","قسم","المنتجات","منتجات","الاقسام","اقسام"]).has(word)
   );
+  const explicitCategoryRequest = /(^| )(قسم|تصنيف)( |$)/.test(normalizedMessage);
   const matchingCategories = categories.filter(category => {
     const name = normalize(category.name || category.title || category.category_name || "");
     const nameWords = name.split(/\\s+/).filter(word => word.length >= 3);
     return name.length >= 3 && (
-      normalizedMessage.includes(name) ||
-      nameWords.some(word => categoryQueryWords.some(queryWord =>
-        word === queryWord || word.includes(queryWord) || queryWord.includes(word)
-      ))
+      (explicitCategoryRequest && (
+        normalizedMessage.includes(name) ||
+        nameWords.some(word => categoryQueryWords.some(queryWord =>
+          word === queryWord || word.includes(queryWord) || queryWord.includes(word)
+        ))
+      )) ||
+      (!explicitCategoryRequest && nameWords.length === 1 && categoryQueryWords.includes(name))
     );
   });
   for (const category of matchingCategories) {
