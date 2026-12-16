@@ -346,12 +346,22 @@ export default {
             name: c.name || c.title || c.category_name || "",
             keys: Object.keys(c),
             productsType: Array.isArray(c.products) ? "array" : typeof c.products,
+            productsIsNull: c.products === null,
+            productsKeys: c.products && typeof c.products === "object" && !Array.isArray(c.products) ? Object.keys(c.products) : [],
             productsCount: Array.isArray(c.products) ? c.products.length : null,
             productsSample: Array.isArray(c.products) ? c.products.slice(0, 12).map(p =>
               p && typeof p === "object"
                 ? { id: p.id ?? null, _id: p._id ?? null, name: p.name || "", keys: Object.keys(p) }
                 : p
-            ) : c.products ?? null
+            ) : null,
+            childrenType: Array.isArray(c.children) ? "array" : typeof c.children,
+            childrenIsNull: c.children === null,
+            childrenKeys: c.children && typeof c.children === "object" && !Array.isArray(c.children) ? Object.keys(c.children) : [],
+            childrenSample: Array.isArray(c.children) ? c.children.slice(0, 12).map(child =>
+              child && typeof child === "object"
+                ? { id: child.id ?? null, _id: child._id ?? null, name: child.name || child.title || "", keys: Object.keys(child) }
+                : child
+            ) : c.children && typeof c.children === "object" ? c.children : null
           })),
           sampleProducts,
           filteredTests
