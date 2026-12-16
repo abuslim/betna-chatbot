@@ -379,6 +379,53 @@ form button{border:1px solid #72f5ff;background:#087aa8cc;color:#fff;border-radi
     margin-top:180px!important;
   }
 }
+
+/* Scroll viewport physically starts below the robot and ends above the composer */
+.chat{
+  position:relative!important;
+  overflow:hidden!important;
+}
+#messages{
+  position:absolute!important;
+  top:210px!important;
+  right:0!important;
+  left:0!important;
+  bottom:116px!important;
+  width:100%!important;
+  height:auto!important;
+  min-height:0!important;
+  max-height:none!important;
+  margin:0!important;
+  padding:12px 12px 12px!important;
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+  overscroll-behavior:contain!important;
+  scroll-behavior:auto!important;
+}
+.actions{
+  position:absolute!important;
+  left:0!important;
+  right:0!important;
+  bottom:58px!important;
+  min-height:58px!important;
+  z-index:2!important;
+}
+.chat form{
+  position:absolute!important;
+  left:0!important;
+  right:0!important;
+  bottom:0!important;
+  width:100%!important;
+  min-height:58px!important;
+  z-index:3!important;
+}
+@media(max-width:600px){
+  #messages{
+    top:180px!important;
+    bottom:116px!important;
+  }
+}
+
 </style>
 </head>
 <body>
