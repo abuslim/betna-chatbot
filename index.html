@@ -295,6 +295,33 @@ form button{border:1px solid #72f5ff;background:#087aa8cc;color:#fff;border-radi
   }
 }
 
+
+/* Refine single product card: narrower, centered content, preserve robot space */
+@media(max-width:767px){
+  #messages .product-list{
+    grid-template-columns:minmax(0,280px)!important;
+    justify-content:center!important;
+    justify-items:center!important;
+  }
+  #messages .product-list > .product-card{
+    width:100%!important;
+    max-width:280px!important;
+    margin-inline:auto!important;
+  }
+  #messages .product-list > .product-card > .product-info{
+    align-items:center!important;
+    text-align:center!important;
+  }
+  #messages .product-list .product-name,
+  #messages .product-list .product-price,
+  #messages .product-list .product-link{
+    text-align:center!important;
+    width:100%!important;
+  }
+}
+/* Keep robot head clear above the conversation */
+#messages{padding-top:125px!important}
+
 </style>
 </head>
 <body>
