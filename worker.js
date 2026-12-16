@@ -89,13 +89,85 @@ function publicProduct(p) {
   };
 }
 
-async function handleChat(request, env, headers) {
-  if (!env.GEMINI_API_KEY) {
-    return Response.json(
-      { error: "Server is missing Gemini API secret" },
-      { status: 500, headers }
-    );
+async function getCategories(env) {
+  const response = await fetch(API_BASE + "/categories/", {
+    headers: {
+      "Api-Key": env.EASYORDERS_API_KEY,
+      "Accept": "application/json"
+    }
+  });
+  if (!response.ok) throw new Error("EasyOrders categories request failed: " + response.status);
+  return unwrapList(await response.json(), ["categories"]);
+}
+
+function productSearchText(p) {
+  return normalize([
+    p.name, p.description, p.short_description, p.category_name,
+    p.category && (p.category.name || p.category.title),
+    p.brand, p.sku
+  ].filter(Boolean).join(" "));
+}
+
+function storeReply(message, products, categories) {
+  const q = normalize(message);
+  const words = q.split(/\s+/).filter(word =>
+    word.length > 1 && !new Set([
+      "من", "في", "على", "عن", "هل", "ايه", "إيه", "عايز", "عاوزه",
+      "ممكن", "لو", "سمحت", "عندكم", "عندك", "عايزه", "هو", "هي",
+      "بكام", "كام", "السعر", "اسعار", "الاسعار", "المنتجات", "منتجات",
+      "عرض", "وريني", "اعرض", "كل", "متاح", "المتاح", "موجود", "موجوده",
+      "بالصور", "صوره", "صور", "الاقسام", "اقسام", "قسم"
+    ]).has(word)
+  );
+
+  const visible = products.filter(p => p && p.hidden !== true && p.name);
+  const categoryIntent = /(^| )(الاقسام|اقسام|قسم|التصنيفات|تصنيفات)( |$)/.test(q);
+  if (categoryIntent) {
+    const names = categories.map(c => String(c.name || c.title || c.category_name || "")).filter(Boolean);
+    return {
+      reply: names.length
+        ? "دي الأقسام الموجودة في المتجر:\n" + names.slice(0, 30).map((name, i) => (i + 1) + "- " + name).join("\n")
+        : "مش قادر أجيب أسماء الأقسام دلوقتي. تقدر تشوفها من زر الأقسام في المتجر.",
+      products: []
+    };
   }
+
+  const greeting = /(^| )(اهلا|اهلا وسهلا|السلام عليكم|صباح الخير|مساء الخير|ازيك|هاي)( |$)/.test(q);
+  if (greeting && words.length === 0) {
+    return { reply: "أهلاً بحضرتك في متجر بيتنا! أقدر أساعدك في المنتجات وأسعارها وتفاصيلها المتاحة على المتجر. تحب تدور على إيه؟", products: [] };
+  }
+
+  const broadIntent = /(^| )(المنتجات|منتجات|كل المنتجات|عرض المنتجات|المتاح|ايه عندكم|عندكم ايه|وريني)( |$)/.test(q);
+  if (!words.length && !broadIntent) {
+    return { reply: "أقدر أساعدك بمعلومات المنتجات الموجودة في متجر بيتنا. اكتب اسم المنتج أو نوعه، أو اطلب عرض المنتجات.", products: [] };
+  }
+
+  const ranked = visible.map(product => {
+    const haystack = productSearchText(product);
+    const score = words.reduce((sum, word) => sum + (haystack.includes(word) ? (word.length >= 4 ? 3 : 1) : 0), 0);
+    return { product, score };
+  }).filter(item => broadIntent || item.score > 0)
+    .sort((a, b) => b.score - a.score);
+
+  const selected = ranked.slice(0, broadIntent ? 12 : 8).map(item => publicProduct(item.product));
+  if (!selected.length) {
+    return {
+      reply: "ملقتش منتج مطابق للكلمات دي في بيانات المتجر. جرّب تكتب اسم المنتج بشكل تاني أو نوعه.",
+      products: []
+    };
+  }
+
+  const lines = selected.slice(0, 8).map((p, i) =>
+    (i + 1) + "- " + p.name + (p.price != null && Number.isFinite(p.price) ? " — " + p.price + " جنيه" : " — السعر غير مسجل في بيانات المتجر")
+  );
+  const reply = broadIntent
+    ? "دي مجموعة من المنتجات المسجلة حاليًا في المتجر، ومعاها الأسعار المتاحة. لو بتدور على حاجة معينة اكتب اسمها أو نوعها:\n" + lines.join("\n")
+    : "لقيت المنتجات الأقرب لطلبك في المتجر:\n" + lines.join("\n");
+
+  return { reply, products: selected };
+}
+
+async function handleChat(request, env, headers) {
   if (!env.EASYORDERS_API_KEY) {
     return Response.json(
       { error: "Server is missing EasyOrders API secret" },
@@ -125,126 +197,16 @@ async function handleChat(request, env, headers) {
     );
   }
 
-  const words = normalize(message).split(/\s+/).filter(word => word.length > 1);
-  const ranked = allProducts
-    .filter(product => product && product.hidden !== true && product.name)
-    .map(product => ({ product, score: scoreProduct(product, words) }))
-    .sort((a, b) => b.score - a.score);
-
-  const matches = ranked
-    .filter(item => item.score > 0)
-    .slice(0, 12)
-    .map(item => publicProduct(item.product));
-
-  const catalog = (matches.length
-    ? matches
-    : ranked.slice(0, 12).map(item => publicProduct(item.product))
-  ).map(product => ({
-    name: product.name,
-    price: product.price,
-    url: product.url,
-    available_quantity: product.quantity
-  }));
-
-  const history = Array.isArray(payload.history) ? payload.history.slice(-6) : [];
-  const transcript = history.map(item => {
-    const role = item && item.role === "assistant" ? "المساعد" : "العميل";
-    return role + ": " + safeText(item && item.content, 500);
-  }).join("\n");
-
-  const systemInstruction = [
-    "أنت موظف مبيعات وخدمة عملاء لمتجر بيتنا المصري. تحدث بالعربية المصرية البسيطة وباختصار ولباقة.",
-    "اعتمد فقط على بيانات المنتجات المرفقة. لا تخترع منتجات أو أسعارًا أو خصومات أو مواصفات أو مخزونًا.",
-    "إذا لم تجد منتجًا مناسبًا، اسأل العميل سؤالًا توضيحيًا بدل اختراع إجابة.",
-    "اذكر السعر فقط إذا كان موجودًا في بيانات المنتج. لا تؤكد التوفر اعتمادًا على كمية غير موجودة.",
-    "لا تطلب أرقام بطاقات أو كلمات مرور أو بيانات دفع. لا تجمع بيانات شخصية في هذه المرحلة.",
-    "لو سأل العميل عن الطلب أو الشحن أو الاستبدال ولم توجد معلومة مؤكدة، وضّح أن خدمة العملاء تؤكد التفاصيل.",
-    "لا تذكر أنك نموذج ذكاء اصطناعي. لا تضع روابط غير موجودة في البيانات."
-  ].join("\n");
-
-  const prompt = [
-    "سجل المحادثة السابق:",
-    transcript || "لا يوجد.",
-    "",
-    "المنتجات المتاحة للبحث (قد لا تكون كلها مناسبة للسؤال):",
-    JSON.stringify(catalog),
-    "",
-    "رسالة العميل الحالية:",
-    message,
-    "",
-    "اكتب ردًا قصيرًا ومفيدًا، وإذا احتجت اسأل سؤالًا واحدًا فقط."
-  ].join("\n");
-
-  let aiResponse;
-  let lastNetworkError = false;
-  for (let attempt = 0; attempt < 3; attempt++) {
-    try {
-      aiResponse = await fetch(GEMINI_URL, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-goog-api-key": env.GEMINI_API_KEY
-        },
-        body: JSON.stringify({
-          systemInstruction: {
-            parts: [{ text: systemInstruction }]
-          },
-          contents: [{
-            role: "user",
-            parts: [{ text: prompt }]
-          }],
-          generationConfig: {
-            maxOutputTokens: 768
-          }
-        })
-      });
-      lastNetworkError = false;
-      if (![429, 500, 502, 503, 504].includes(aiResponse.status) || attempt === 2) {
-        break;
-      }
-      await new Promise(resolve => setTimeout(resolve, 500 * (attempt + 1)));
-    } catch {
-      lastNetworkError = true;
-      if (attempt === 2) break;
-      await new Promise(resolve => setTimeout(resolve, 500 * (attempt + 1)));
-    }
+  let categories = [];
+  if (/(الاقسام|اقسام|قسم|التصنيفات|تصنيفات)/.test(normalize(message))) {
+    try { categories = await getCategories(env); } catch { categories = []; }
   }
 
-  if (!aiResponse) {
-    return Response.json(
-      { error: "تعذر الاتصال بخدمة المساعد حاليًا." },
-      { status: 502, headers }
-    );
-  }
-
-  const aiData = await aiResponse.json().catch(() => ({}));
-  if (!aiResponse.ok) {
-    return Response.json({
-      error: "Gemini API error",
-      detail: aiData.error?.message || "تعذر الحصول على رد من Gemini.",
-      status: aiResponse.status
-    }, { status: aiResponse.status, headers });
-  }
-
-  const reply = (aiData.candidates || [])
-    .flatMap(candidate => candidate.content && Array.isArray(candidate.content.parts)
-      ? candidate.content.parts
-      : [])
-    .filter(part => typeof part.text === "string")
-    .map(part => part.text)
-    .join("\n")
-    .trim();
-
-  if (!reply) {
-    return Response.json({
-      error: "Gemini لم يُرجع نصًا. جرّب صياغة السؤال مرة أخرى."
-    }, { status: 502, headers });
-  }
-
+  const result = storeReply(message, allProducts, categories);
   return Response.json({
-    reply,
-    products: matches,
-    model: aiData.modelVersion || GEMINI_MODEL
+    reply: result.reply,
+    products: result.products,
+    source: "easyorders_catalog"
   }, { headers });
 }
 
