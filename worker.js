@@ -246,7 +246,16 @@ async function storeReply(message, products, categories, env) {
 
   const broadIntent = /(^| )(المنتجات|منتجات|كل المنتجات|عرض المنتجات|المتاح|المتاحه|ايه عندكم|عندكم ايه|وريني)( |$)/.test(q)
     || /المنتجات.*(المتاحه|المتاحة|عندكم)/.test(q);
-  if (!words.length && !broadIntent) {
+  const giftIntent = /(هديه|هدايا|عيد ميلاد|عيد جواز|خطوبه|تخرج|نجاح|سبوع|مولود|مناسبه خاصه)/.test(q);
+  const hasGiftOccasion = /(عيد ميلاد|عيد جواز|خطوبه|تخرج|نجاح|سبوع|مولود|مناسبه خاصه)/.test(q);
+  if (giftIntent && !hasGiftOccasion && words.length === 0) {
+    return { reply: "بكل سرور ❤️ الهدية لمناسبة إيه؟ عيد ميلاد، عيد جواز، خطوبة، تخرج، مناسبة خاصة، ولا هدية من غير مناسبة؟ عشان أقدر أرشح لك اختيارات مناسبة من منتجات بيتنا.", products: [] };
+  }
+  if (giftIntent && hasGiftOccasion) {
+    const occasionWords = new Set(["عيد","ميلاد","جواز","خطوبه","تخرج","نجاح","سبوع","مولود","مناسبه","خاصه"]);
+    for (let i = words.length - 1; i >= 0; i--) if (occasionWords.has(words[i])) words.splice(i, 1);
+  }
+  if (!words.length && !broadIntent && !giftIntent) {
     return { reply: "أكيد أساعدك، بس محتاج أعرف بتدور على نوع منتج إيه؟ اكتب اسمه أو استخدامه، وأنا هعرض لك المنتجات المطابقة من المتجر فقط.", products: [] };
   }
 
