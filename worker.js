@@ -249,9 +249,7 @@ async function handleChat(request, env, headers) {
   }
 
   let categories = [];
-  if (/(الاقسام|اقسام|قسم|التصنيفات|تصنيفات)/.test(normalize(message))) {
-    try { categories = await getCategories(env); } catch { categories = []; }
-  }
+  try { categories = await getCategories(env); } catch { categories = []; }
 
   const result = storeReply(message, allProducts, categories);
   return Response.json({
