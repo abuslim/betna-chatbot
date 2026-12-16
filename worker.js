@@ -512,8 +512,8 @@ async function storeReply(message, products, categories, env, messageHistory = [
     const serviceQuestion = /(الشحن|توصيل|استبدال|استرجاع|اوردر|طلب|دفع|فيزا|عنوان|مواعيد|خدمه العملاء)/.test(q);
     return {
       reply: serviceQuestion
-        ? "المعلومة دي مش موجودة ضمن بيانات المنتجات اللي أقدر أعتمد عليها. الأفضل تتأكد من خدمة عملاء متجر بيتنا."
-        : "ملقتش منتج بالاسم أو المواصفات دي في متجر بيتنا. لو تحب، اكتب نوع تاني أو اسم أقرب للمنتج اللي بتدور عليه.",
+        ? "المعلومة دي مش متاحة عندي بشكل موثوق حاليًا، ومش عايز أديك معلومة غير مؤكدة. تقدر توضح سؤالك أو تتواصل مع خدمة عملاء بيتنا."
+        : "😄 معلش، ممكن توضحلي قصدك أكتر؟ أنا مساعد بيتنا، وموجود عشان أساعدك في اختيار المنتجات ومعرفة أسعارها وتفاصيلها. ❤️",
       products: []
     };
   }
@@ -557,6 +557,21 @@ async function handleChat(request, env, headers) {
   if (quickReply) {
     return Response.json({
       reply: quickReply,
+      products: [],
+      mode: "conversation",
+      comparison: [],
+      source: "easyorders_catalog"
+    }, { headers });
+  }
+
+  // Do not interpret long, unclassified chat as a product search.
+  // Short phrases may still be exact product names.
+  const normalizedInput = normalize(message);
+  const inputWords = normalizedInput.split(/\\s+/).filter(Boolean);
+  const clearCatalogCue = /(عايز|عاوزه|عايزه|عاوز|بدور|ابحث|دورلي|عندكم|بكام|سعر|اسعار|رشح|اقترح|هديه|هدايا|قارن|مقارنه|الفرق بين|تفاصيل|مواصفات|متاح|المتاح|المنتجات|منتج|قسم|اقسام|تصنيف|وريني|اعرض|اشتري|اطلب|ميزانيه|في حدود|لحد|جنيه)/.test(normalizedInput);
+  if (inputWords.length > 7 && !clearCatalogCue) {
+    return Response.json({
+      reply: "😄 معلش، ممكن توضحلي قصدك أكتر؟ أنا مساعد بيتنا، وموجود عشان أساعدك في اختيار المنتجات ومعرفة أسعارها وتفاصيلها. ❤️",
       products: [],
       mode: "conversation",
       comparison: [],
