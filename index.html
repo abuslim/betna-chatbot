@@ -11,7 +11,7 @@ body{margin:0;font-family:Arial,sans-serif;background:transparent!important;colo
 .chat{width:100%;max-width:none;height:100vh;min-height:0;margin:0;background:transparent!important;border:0;border-radius:0;overflow:hidden;box-shadow:none;display:flex;flex-direction:column}
 
 @media(max-width:480px){.chat{height:100vh;min-height:0}}
-header{background:linear-gradient(100deg,#062d4699,#071a36aa);color:#baf7ff;padding:13px 17px;font-weight:bold;font-size:18px;display:flex;justify-content:space-between;align-items:center;border:1px solid #4ce8ff88;border-radius:16px;margin:5px 8px 0;box-shadow:0 0 18px #20dfff55,inset 0 0 18px #20dfff22;backdrop-filter:blur(5px)}
+header,.status{display:none!important}
 .status{font-size:11px;font-weight:normal;color:#9cefff}
 #messages{flex:1;overflow:auto;padding:12px;background:transparent!important;scrollbar-color:#35dfff66 transparent}
 .msg{max-width:94%;padding:10px 14px;border-radius:15px;margin:8px 0;font-size:14px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere;color:#eaffff;background:#062a4599;border:1px solid #48e8ff99;box-shadow:0 0 14px #19cfff44,inset 0 0 12px #28dfff22;backdrop-filter:blur(5px)}
@@ -48,7 +48,7 @@ form button{border:1px solid #72f5ff;background:#087aa8cc;color:#fff;border-radi
 </head>
 <body>
 <section class="chat">
-<header><span>مساعد بيتنا</span><span class="status" id="status">جاري الاتصال بالمتجر...</span></header>
+<span class="status" id="status" hidden></span>
 <div id="messages" aria-live="polite"></div>
 <div class="actions">
 <button type="button" data-action="products">عرض المنتجات</button>
