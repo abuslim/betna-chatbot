@@ -91,8 +91,15 @@ form button{border:0;background:#222b36;color:#fff;border-radius:18px;padding:0 
  function renderBatches(grid,list,makeCard,batchSize=20){
    let offset=0,button=null;
    const showNext=()=>{
-     list.slice(offset,offset+batchSize).forEach(item=>grid.appendChild(makeCard(item)));
-     offset=Math.min(offset+batchSize,list.length);
+     const start=offset;
+     const end=Math.min(offset+batchSize,list.length);
+     let firstNewCard=null;
+     for(let i=start;i<end;i++){
+       const card=makeCard(list[i]);
+       if(!firstNewCard)firstNewCard=card;
+       grid.appendChild(card);
+     }
+     offset=end;
      if(offset<list.length){
        if(!button){
          button=document.createElement("button");button.type="button";button.className="load-more";
@@ -100,7 +107,11 @@ form button{border:0;background:#222b36;color:#fff;border-radius:18px;padding:0 
        }
        button.textContent="تحميل المزيد";
      }else if(button){button.remove();button=null;}
-     messages.scrollTop=messages.scrollHeight;
+     if(start===0){
+       messages.scrollTop=messages.scrollHeight;
+     }else if(firstNewCard){
+       messages.scrollTop += firstNewCard.getBoundingClientRect().top-messages.getBoundingClientRect().top-8;
+     }
    };
    showNext();
  }
