@@ -274,6 +274,27 @@ form button{border:1px solid #72f5ff;background:#087aa8cc;color:#fff;border-radi
   form{padding-bottom:max(10px,env(safe-area-inset-bottom))!important}
 }
 
+
+/* Final mobile layout override: exactly one centered product card per row */
+@media(max-width:767px){
+  #messages .product-list{
+    display:grid!important;
+    grid-template-columns:minmax(0,340px)!important;
+    grid-auto-flow:row!important;
+    justify-content:center!important;
+    justify-items:stretch!important;
+    width:100%!important;
+    gap:14px!important;
+  }
+  #messages .product-list > .product-card{
+    grid-column:1!important;
+    width:100%!important;
+    max-width:340px!important;
+    margin-inline:auto!important;
+    flex-direction:column!important;
+  }
+}
+
 </style>
 </head>
 <body>
