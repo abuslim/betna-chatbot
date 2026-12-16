@@ -151,7 +151,7 @@ function storeReply(message, products, categories) {
   const explicitCategoryRequest = /(^| )(قسم|تصنيف)( |$)/.test(q);
   const categoryMatches = categories.filter(c => {
     const label = categoryLabel(c);
-    const labelWords = label.split(/\\s+/).filter(Boolean);
+    const labelWords = label.split(/\s+/).filter(Boolean);
     return label && (
       (explicitCategoryRequest && words.some(word => word.length >= 3 && (label.includes(word) || word.includes(label)))) ||
       (!explicitCategoryRequest && labelWords.length === 1 && words.includes(label))
@@ -232,7 +232,30 @@ function storeReply(message, products, categories) {
   }).filter(item => broadIntent || (item.nameScore > 0 && item.score >= 2))
     .sort((a, b) => b.score - a.score);
 
-  const selected = (broadIntent ? ranked : ranked.slice(0, 20)).map(item => publicProduct(item.product));
+  const compareIntent = /(قارن|مقارنه|مقارنة|الفرق بين|انهي افضل|ايهما افضل)/.test(q);
+  const recommendIntent = /(رشح|ترشح|انسب|مناسب|اختار|اقتراح|افضل حاجه|احسن حاجه)/.test(q);
+  const budgetMatch = q.match(/(?:في حدود|لحد|اقل من|اكثر من|بحد اقصي|ميزانيه|ميزانيتي)\s*(\d{2,6})/);
+  const budget = budgetMatch ? Number(budgetMatch[1]) : null;
+  let candidateRanked = ranked;
+  if (budget != null) {
+    candidateRanked = ranked.filter(item => {
+      const price = Number(item.product.sale_price != null && Number(item.product.sale_price) > 0 ? item.product.sale_price : item.product.price);
+      return Number.isFinite(price) && price <= budget;
+    });
+  }
+  if (compareIntent) {
+    const compared = candidateRanked.filter(item => item.nameScore > 0).slice(0, 2);
+    if (compared.length === 2) {
+      const a = publicProduct(compared[0].product);
+      const b = publicProduct(compared[1].product);
+      const comparison = a.price != null && b.price != null
+        ? (a.price === b.price ? "سعر المنتجين متساوي." : "الأوفر من حيث السعر هو " + (a.price < b.price ? a.name : b.name) + ".")
+        : "بيانات السعر غير مكتملة، لذلك مش هقدر أحدد الأوفر.";
+      return { reply: "مقارنة حسب البيانات المتاحة في المتجر:\n١) " + a.name + " — " + (a.price == null ? "السعر غير متاح" : a.price + " جنيه") + "\n٢) " + b.name + " — " + (b.price == null ? "السعر غير متاح" : b.price + " جنيه") + "\n" + comparison + "\nالمقارنة هنا في السعر فقط؛ تفاصيل الخامات والمواصفات لازم تكون مسجلة في بيانات المنتج.", products: [a, b] };
+    }
+  }
+  const chosenRanked = recommendIntent ? candidateRanked.slice(0, 3) : (broadIntent ? ranked : candidateRanked.slice(0, 20));
+  const selected = chosenRanked.map(item => publicProduct(item.product));
   if (!selected.length) {
     const serviceQuestion = /(الشحن|توصيل|استبدال|استرجاع|اوردر|طلب|دفع|فيزا|عنوان|مواعيد|خدمه العملاء)/.test(q);
     return {
@@ -243,9 +266,13 @@ function storeReply(message, products, categories) {
     };
   }
 
-  const reply = broadIntent
-    ? "دي المنتجات المتاحة في متجر بيتنا. تقدر تتصفحها بالصور والأسعار وتفتح أي منتج للطلب:"
-    : "لقيت المنتجات المطابقة لطلبك في متجر بيتنا، بالصور والأسعار وروابط الطلب:";
+  const reply = budget != null
+    ? "دي المنتجات المطابقة اللي أسعارها في حدود " + budget + " جنيه حسب السعر المسجل حاليًا في المتجر:"
+    : recommendIntent
+      ? "دي أقرب 3 ترشيحات لطلبك حسب أسماء المنتجات وبياناتها المتاحة في المتجر:"
+      : broadIntent
+        ? "دي المنتجات المتاحة في متجر بيتنا. تقدر تتصفحها بالصور والأسعار وتفتح أي منتج للطلب:"
+        : "لقيت المنتجات المطابقة لطلبك في متجر بيتنا، بالصور والأسعار وروابط الطلب:";
 
   return { reply, products: selected };
 }
@@ -290,7 +317,7 @@ async function handleChat(request, env, headers) {
   const explicitCategoryRequest = /(^| )(قسم|تصنيف)( |$)/.test(normalizedMessage);
   const matchingCategories = categories.filter(category => {
     const name = normalize(category.name || category.title || category.category_name || "");
-    const nameWords = name.split(/\\s+/).filter(word => word.length >= 3);
+    const nameWords = name.split(/\s+/).filter(word => word.length >= 3);
     return name.length >= 3 && (
       (explicitCategoryRequest && (
         normalizedMessage.includes(name) ||
