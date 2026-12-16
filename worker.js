@@ -191,7 +191,7 @@ async function storeReply(message, products, categories, env) {
     "عرض","وريني","اعرض","كل","متاح","المتاح","موجود","موجوده","المتاحه",
     "بالصور","صوره","صور","الاقسام","اقسام","قسم","رشح","رشحلي","رشحولي","منتج","منتجات","حدود","جنيه","لحد","اقل","ميزانيه","ميزانيتي",
     "مناسب","مناسبه","ابعت","ابعتلي","صورته","رابطه","رابط","رابطه",
-    "تفاصيل","معلومات","منتج","حاجه","الحاجه","اسمه","المتجر","مش","لي","ل","مع","عند","اي","عايز","عايزه","شهر","شهور"
+    "تفاصيل","معلومات","منتج","حاجه","الحاجه","اسمه","المتجر","مش","لي","ل","مع","عند","اي","عايز","عايزه","شهر","شهور","هديه","هدايا"
   ]);
   const words = q.split(/\s+/).filter(word =>
     word.length > 1 && /[a-z\u0600-\u06FF]/i.test(word) && !stopWords.has(word)
@@ -285,7 +285,7 @@ async function storeReply(message, products, categories, env) {
     .sort((a, b) => b.score - a.score);
 
   const compareIntent = /(قارن|مقارنه|مقارنة|الفرق بين|انهي افضل|ايهما افضل)/.test(q);
-  const recommendIntent = /(رشح|ترشح|انسب|مناسب|اختار|اقتراح|افضل حاجه|احسن حاجه)/.test(q);
+  const recommendIntent = /(رشح|ترشح|انسب|مناسب|اختار|اقتراح|افضل حاجه|احسن حاجه|هديه|هدايا)/.test(q);
   const budgetMatch = q.match(/(?:في حدود|لحد|اقل من|اكثر من|بحد اقصي|ميزانيه|ميزانيتي)\s*(\d{2,6})/);
   const budget = budgetMatch ? Number(budgetMatch[1]) : null;
   let candidateRanked = ranked;
@@ -377,7 +377,7 @@ async function storeReply(message, products, categories, env) {
       return { reply, products: [a, b], mode: "comparison", comparison: comparisonRows };
     }
   }
-  if (budget != null && recommendIntent && words.length === 0) {
+  if (recommendIntent && words.length === 0 && budget == null) {\n    candidateRanked = visible.map((product, index) => ({ product, score: 0, nameScore: 0, catalogOrder: index }));\n  }\n  if (budget != null && recommendIntent && words.length === 0) {
     candidateRanked = visible.map(product => {
       const rawPrice = product.sale_price != null && Number(product.sale_price) > 0 ? product.sale_price : product.price;
       const price = Number(rawPrice);
