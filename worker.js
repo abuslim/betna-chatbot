@@ -110,6 +110,18 @@ async function getCategories(env) {
   return unwrapList(await response.json(), ["categories"]);
 }
 
+async function getCategoryDetails(env, categoryId) {
+  const response = await fetch(API_BASE + "/categories/" + encodeURIComponent(String(categoryId)), {
+    headers: {
+      "Api-Key": env.EASYORDERS_API_KEY,
+      "Accept": "application/json"
+    }
+  });
+  if (!response.ok) throw new Error("EasyOrders category details request failed: " + response.status);
+  const body = await response.json();
+  return body && (body.data || body.category || body);
+}
+
 function productSearchText(p) {
   return normalize([
     p.name, p.description, p.short_description, p.category_name,
@@ -143,6 +155,11 @@ function storeReply(message, products, categories) {
   const categoryProductMatches = (p, category) => {
     const targetName = categoryLabel(category);
     const targetIds = [category.id, category._id, category.category_id].filter(v => v != null).map(String);
+    const linkedProducts = Array.isArray(category.products) ? category.products : [];
+    const linkedIds = linkedProducts.map(item =>
+      item && typeof item === "object" ? (item.id ?? item._id ?? item.product_id) : item
+    ).filter(v => v != null).map(String);
+    if (linkedIds.includes(String(p.id))) return true;
     const directNames = [
       p.category_name, p.categoryName,
       p.category && (p.category.name || p.category.title || p.category.category_name),
@@ -251,6 +268,22 @@ async function handleChat(request, env, headers) {
   let categories = [];
   try { categories = await getCategories(env); } catch { categories = []; }
 
+  const normalizedMessage = normalize(message);
+  const matchingCategories = categories.filter(category => {
+    const name = normalize(category.name || category.title || category.category_name || "");
+    return name.length >= 3 && normalizedMessage.includes(name);
+  });
+  for (const category of matchingCategories) {
+    const categoryId = category.id ?? category._id ?? category.category_id;
+    if (categoryId == null) continue;
+    try {
+      const details = await getCategoryDetails(env, categoryId);
+      if (details && Array.isArray(details.products)) category.products = details.products;
+    } catch {
+      // Keep category products unavailable rather than guessing from product names.
+    }
+  }
+
   const result = storeReply(message, allProducts, categories);
   return Response.json({
     reply: result.reply,
@@ -291,114 +324,6 @@ export default {
         { error: "Server is missing EasyOrders API secret" },
         { status: 500, headers }
       );
-    }
-
-    if (url.pathname === "/api/debug-ramadan") {
-      try {
-        const [categories, products] = await Promise.all([getCategories(env), getProducts(env)]);
-        const matches = categories.filter(c => normalize(c.name || c.title || c.category_name || "").includes("رمضان"));
-        const filteredTests = [];
-        for (const category of matches.slice(0, 5)) {
-          const categoryId = category.id ?? category._id ?? category.category_id;
-          if (categoryId == null) {
-            filteredTests.push({ categoryName: category.name || category.title || "", error: "Category has no readable ID" });
-            continue;
-          }
-          const response = await fetch(
-            API_BASE + "/products?filter=category_id||eq||" + encodeURIComponent(String(categoryId)) + "&limit=10",
-            { headers: { "Api-Key": env.EASYORDERS_API_KEY, "Accept": "application/json" } }
-          );
-          const body = await response.json();
-          const list = unwrapList(body, ["products"]);
-          filteredTests.push({
-            categoryName: category.name || category.title || "",
-            categoryId: String(categoryId),
-            httpStatus: response.status,
-            responseKeys: body && typeof body === "object" && !Array.isArray(body) ? Object.keys(body) : [],
-            filteredCount: list.length,
-            products: list.slice(0, 8).map(p => ({
-              id: p.id ?? null,
-              name: p.name || "",
-              category_id: p.category_id ?? null,
-              categoryId: p.categoryId ?? null,
-              category: p.category ?? null,
-              categories: p.categories ?? null
-            }))
-          });
-        }
-        const sampleProducts = products.slice(0, 5).map(p => ({
-          id: p.id ?? null,
-          name: p.name || "",
-          categoryKeys: Object.keys(p).filter(k => /categor|collection|group/i.test(k)),
-          category_id: p.category_id ?? null,
-          categoryId: p.categoryId ?? null,
-          category: p.category ?? null,
-          categories: p.categories ?? null
-        }));
-        const productCategoryStats = {
-          productsWithCategoriesArray: products.filter(p => Array.isArray(p.categories)).length,
-          productsWithCategoryObject: products.filter(p => p.category && typeof p.category === "object").length,
-          productsWithCategoryId: products.filter(p => p.category_id != null || p.categoryId != null).length,
-          productsWithAnyCategoryKey: products.filter(p => Object.keys(p).some(k => /categor/i.test(k))).length,
-          categoryExamples: products.filter(p => Array.isArray(p.categories) && p.categories.length).slice(0, 8).map(p => ({
-            id: p.id ?? null, name: p.name || "", categories: p.categories
-          }))
-        };
-        const singleCategoryTests = [];
-        for (const category of matches.slice(0, 5)) {
-          const categoryId = category.id ?? category._id ?? category.category_id;
-          if (categoryId == null) continue;
-          const response = await fetch(API_BASE + "/categories/" + encodeURIComponent(String(categoryId)), {
-            headers: { "Api-Key": env.EASYORDERS_API_KEY, "Accept": "application/json" }
-          });
-          const body = await response.json();
-          const item = body && (body.data || body.category || body);
-          singleCategoryTests.push({
-            httpStatus: response.status,
-            topLevelKeys: body && typeof body === "object" ? Object.keys(body) : [],
-            categoryKeys: item && typeof item === "object" ? Object.keys(item) : [],
-            category: item && typeof item === "object" ? {
-              id: item.id ?? null, name: item.name || "", products: item.products ?? null,
-              children: item.children ?? null, parent_id: item.parent_id ?? null
-            } : item
-          });
-        }
-        return Response.json({
-          diagnostic: "temporary-ramadan-check",
-          categoriesCount: categories.length,
-          productsCount: products.length,
-          matchingCategories: matches.slice(0, 5).map(c => ({
-            id: c.id ?? null,
-            _id: c._id ?? null,
-            category_id: c.category_id ?? null,
-            name: c.name || c.title || c.category_name || "",
-            keys: Object.keys(c),
-            productsType: Array.isArray(c.products) ? "array" : typeof c.products,
-            productsIsNull: c.products === null,
-            productsKeys: c.products && typeof c.products === "object" && !Array.isArray(c.products) ? Object.keys(c.products) : [],
-            productsCount: Array.isArray(c.products) ? c.products.length : null,
-            productsSample: Array.isArray(c.products) ? c.products.slice(0, 12).map(p =>
-              p && typeof p === "object"
-                ? { id: p.id ?? null, _id: p._id ?? null, name: p.name || "", keys: Object.keys(p) }
-                : p
-            ) : null,
-            childrenType: Array.isArray(c.children) ? "array" : typeof c.children,
-            childrenIsNull: c.children === null,
-            childrenKeys: c.children && typeof c.children === "object" && !Array.isArray(c.children) ? Object.keys(c.children) : [],
-            childrenSample: Array.isArray(c.children) ? c.children.slice(0, 12).map(child =>
-              child && typeof child === "object"
-                ? { id: child.id ?? null, _id: child._id ?? null, name: child.name || child.title || "", keys: Object.keys(child) }
-                : child
-            ) : c.children && typeof c.children === "object" ? c.children : null
-          })),
-          sampleProducts,
-          productCategoryStats,
-          singleCategoryTests,
-          filteredTests
-        }, { headers: { ...headers, "Cache-Control": "no-store" } });
-      } catch (error) {
-        return Response.json({ error: "Diagnostic failed", detail: String(error).slice(0, 180) }, { status: 502, headers });
-      }
     }
 
     let endpoint;
