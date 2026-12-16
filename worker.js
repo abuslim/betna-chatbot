@@ -164,7 +164,7 @@ function descriptionHighlights(value) {
     if (part.length <= 115) return part;
     return part.slice(0, 112).replace(/\s+\S*$/, "") + "…";
   });
-  return selected.map(part => "• " + part).join("\\n");
+  return selected.map(part => "• " + part).join("\n");
 }
 
 function productSearchText(p) {
