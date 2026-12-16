@@ -120,14 +120,17 @@ function productSearchText(p) {
 
 function storeReply(message, products, categories) {
   const q = normalize(message);
-  const words = q.split(/\s+/).filter(word =>
-    word.length > 1 && !new Set([
-      "من", "في", "على", "عن", "هل", "ايه", "إيه", "عايز", "عاوزه",
-      "ممكن", "لو", "سمحت", "عندكم", "عندك", "عايزه", "هو", "هي",
-      "بكام", "كام", "السعر", "اسعار", "الاسعار", "المنتجات", "منتجات",
-      "عرض", "وريني", "اعرض", "كل", "متاح", "المتاح", "موجود", "موجوده",
-      "بالصور", "صوره", "صور", "الاقسام", "اقسام", "قسم"
-    ]).has(word)
+  const stopWords = new Set([
+    "من","في","على","عن","هل","ايه","عايز","عاوزه","عايزه","عاوز","عاوزه",
+    "ممكن","لو","سمحت","عندكم","عندك","عايزه","هو","هي","بكام","كام",
+    "السعر","سعر","سعره","اسعار","اسعارها","الاسعار","المنتجات","منتجات",
+    "عرض","وريني","اعرض","كل","متاح","المتاح","موجود","موجوده","المتاحه",
+    "بالصور","صوره","صور","الاقسام","اقسام","قسم","رشح","رشحلي","رشحولي",
+    "مناسب","مناسبه","ابعت","ابعتلي","صورته","رابطه","رابط","رابطه",
+    "تفاصيل","معلومات","لي","ل","مع","عند","اي","عايز","عايزه"
+  ]);
+  const words = q.split(/\\s+/).filter(word =>
+    word.length > 1 && /\\p{L}/u.test(word) && !stopWords.has(word)
   );
 
   const visible = products.filter(p => p && p.hidden !== true && p.name);
@@ -136,7 +139,7 @@ function storeReply(message, products, categories) {
     const names = categories.map(c => String(c.name || c.title || c.category_name || "")).filter(Boolean);
     return {
       reply: names.length
-        ? "دي الأقسام الموجودة في المتجر:\n" + names.slice(0, 30).map((name, i) => (i + 1) + "- " + name).join("\n")
+        ? "دي الأقسام الموجودة في المتجر:\\n" + names.slice(0, 30).map((name, i) => (i + 1) + "- " + name).join("\\n")
         : "مش قادر أجيب أسماء الأقسام دلوقتي. تقدر تشوفها من زر الأقسام في المتجر.",
       products: []
     };
@@ -147,16 +150,23 @@ function storeReply(message, products, categories) {
     return { reply: "أهلاً بحضرتك في متجر بيتنا! أقدر أساعدك في المنتجات وأسعارها وتفاصيلها المتاحة على المتجر. تحب تدور على إيه؟", products: [] };
   }
 
-  const broadIntent = /(^| )(المنتجات|منتجات|كل المنتجات|عرض المنتجات|المتاح|المتاحه|ايه عندكم|عندكم ايه|وريني)( |$)/.test(q);
+  const broadIntent = /(^| )(المنتجات|منتجات|كل المنتجات|عرض المنتجات|المتاح|المتاحه|ايه عندكم|عندكم ايه|وريني)( |$)/.test(q)
+    || /المنتجات.*(المتاحه|المتاحة|عندكم)/.test(q);
   if (!words.length && !broadIntent) {
-    return { reply: "أقدر أساعدك بمعلومات المنتجات الموجودة في متجر بيتنا. اكتب اسم المنتج أو نوعه، أو اطلب عرض المنتجات.", products: [] };
+    return { reply: "أكيد أساعدك، بس محتاج أعرف بتدور على نوع منتج إيه؟ اكتب اسمه أو استخدامه، وأنا هعرض لك المنتجات المطابقة من المتجر فقط.", products: [] };
   }
 
   const ranked = visible.map(product => {
-    const haystack = productSearchText(product);
-    const score = words.reduce((sum, word) => sum + (haystack.includes(word) ? (word.length >= 4 ? 3 : 1) : 0), 0);
-    return { product, score };
-  }).filter(item => broadIntent || item.score > 0)
+    const nameText = normalize(product.name);
+    const extraText = normalize([
+      product.description, product.short_description, product.category_name,
+      product.category && (product.category.name || product.category.title),
+      product.brand
+    ].filter(Boolean).join(" "));
+    const nameScore = words.reduce((sum, word) => sum + (nameText.includes(word) ? (word.length >= 4 ? 3 : 2) : 0), 0);
+    const extraScore = words.reduce((sum, word) => sum + (extraText.includes(word) ? (word.length >= 4 ? 1 : 0) : 0), 0);
+    return { product, score: nameScore + extraScore, nameScore };
+  }).filter(item => broadIntent || (item.nameScore > 0 && item.score >= 2))
     .sort((a, b) => b.score - a.score);
 
   const selected = (broadIntent ? ranked : ranked.slice(0, 20)).map(item => publicProduct(item.product));
@@ -165,14 +175,14 @@ function storeReply(message, products, categories) {
     return {
       reply: serviceQuestion
         ? "المعلومة دي مش موجودة ضمن بيانات المنتجات اللي أقدر أعتمد عليها. الأفضل تتأكد من خدمة عملاء متجر بيتنا."
-        : "ملقتش منتج مطابق للكلمات دي في بيانات المتجر. جرّب تكتب اسم المنتج بشكل تاني أو نوعه.",
+        : "ملقتش منتج بالاسم أو المواصفات دي في متجر بيتنا. لو تحب، اكتب نوع تاني أو اسم أقرب للمنتج اللي بتدور عليه.",
       products: []
     };
   }
 
   const reply = broadIntent
     ? "دي المنتجات المتاحة في متجر بيتنا. تقدر تتصفحها بالصور والأسعار وتفتح أي منتج للطلب:"
-    : "دي المنتجات الأقرب لطلبك، بالصور والأسعار وروابط الطلب:";
+    : "لقيت المنتجات المطابقة لطلبك في متجر بيتنا، بالصور والأسعار وروابط الطلب:";
 
   return { reply, products: selected };
 }
