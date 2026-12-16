@@ -176,28 +176,41 @@ async function handleChat(request, env, headers) {
   ].join("\n");
 
   let aiResponse;
-  try {
-    aiResponse = await fetch(GEMINI_URL, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "x-goog-api-key": env.GEMINI_API_KEY
-      },
-      body: JSON.stringify({
-        systemInstruction: {
-          parts: [{ text: systemInstruction }]
+  let lastNetworkError = false;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      aiResponse = await fetch(GEMINI_URL, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-goog-api-key": env.GEMINI_API_KEY
         },
-        contents: [{
-          role: "user",
-          parts: [{ text: prompt }]
-        }],
-        generationConfig: {
-          temperature: 0.4,
-          maxOutputTokens: 512
-        }
-      })
-    });
-  } catch {
+        body: JSON.stringify({
+          systemInstruction: {
+            parts: [{ text: systemInstruction }]
+          },
+          contents: [{
+            role: "user",
+            parts: [{ text: prompt }]
+          }],
+          generationConfig: {
+            maxOutputTokens: 768
+          }
+        })
+      });
+      lastNetworkError = false;
+      if (![429, 500, 502, 503, 504].includes(aiResponse.status) || attempt === 2) {
+        break;
+      }
+      await new Promise(resolve => setTimeout(resolve, 500 * (attempt + 1)));
+    } catch {
+      lastNetworkError = true;
+      if (attempt === 2) break;
+      await new Promise(resolve => setTimeout(resolve, 500 * (attempt + 1)));
+    }
+  }
+
+  if (!aiResponse) {
     return Response.json(
       { error: "تعذر الاتصال بخدمة المساعد حاليًا." },
       { status: 502, headers }
