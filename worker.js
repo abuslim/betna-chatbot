@@ -246,7 +246,6 @@ async function storeReply(message, products, categories, env, messageHistory = [
 
   const broadIntent = /(^| )(المنتجات|منتجات|كل المنتجات|عرض المنتجات|المتاح|المتاحه|ايه عندكم|عندكم ايه|وريني)( |$)/.test(q)
     || /المنتجات.*(المتاحه|المتاحة|عندكم)/.test(q);
-  const history = Array.isArray(env.__unused) ? env.__unused : [];
   const giftIntent = /(هديه|هدايا|عيد ميلاد|عيد جواز|خطوبه|تخرج|نجاح|سبوع|مولود|مناسبه خاصه)/.test(q);
   const hasGiftOccasion = /(عيد ميلاد|عيد جواز|خطوبه|تخرج|نجاح|سبوع|مولود|مناسبه خاصه)/.test(q);
   const priorTurns = Array.isArray(messageHistory) ? messageHistory : [];
