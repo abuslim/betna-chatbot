@@ -248,10 +248,43 @@ function storeReply(message, products, categories) {
     if (compared.length === 2) {
       const a = publicProduct(compared[0].product);
       const b = publicProduct(compared[1].product);
-      const comparison = a.price != null && b.price != null
-        ? (a.price === b.price ? "سعر المنتجين متساوي." : "الأوفر من حيث السعر هو " + (a.price < b.price ? a.name : b.name) + ".")
-        : "بيانات السعر غير مكتملة، لذلك مش هقدر أحدد الأوفر.";
-      return { reply: "مقارنة حسب البيانات المتاحة في المتجر:\n١) " + a.name + " — " + (a.price == null ? "السعر غير متاح" : a.price + " جنيه") + "\n٢) " + b.name + " — " + (b.price == null ? "السعر غير متاح" : b.price + " جنيه") + "\n" + comparison + "\nالمقارنة هنا في السعر فقط؛ تفاصيل الخامات والمواصفات لازم تكون مسجلة في بيانات المنتج.", products: [a, b], mode: "comparison" };
+      const rawA = compared[0].product;
+      const rawB = compared[1].product;
+      const readValue = (p, keys) => {
+        for (const key of keys) {
+          const value = p && p[key];
+          if (value == null || value === "") continue;
+          if (Array.isArray(value)) {
+            const parts = value.map(item => typeof item === "string" || typeof item === "number" ? String(item) : item && (item.name || item.value || item.label || item.title)).filter(Boolean);
+            if (parts.length) return parts.join("، ");
+          }
+          if (typeof value === "object") {
+            const part = value.name || value.value || value.label || value.title;
+            if (part) return String(part);
+          }
+          if (typeof value !== "object") return String(value);
+        }
+        return "";
+      };
+      const fields = [
+        ["الوصف", ["short_description", "description"]],
+        ["الخامة", ["material", "materials", "fabric", "product_material"]],
+        ["اللون", ["color", "colors", "colour", "available_colors"]],
+        ["المقاس", ["size", "sizes", "available_sizes"]],
+        ["الأبعاد", ["dimensions", "dimension", "length", "width", "height"]],
+        ["الوزن", ["weight"]],
+        ["الضمان", ["warranty"]],
+        ["العلامة التجارية", ["brand", "brand_name"]]
+      ];
+      const comparisonRows = fields.map(([label, keys]) => ({
+        label, first: readValue(rawA, keys), second: readValue(rawB, keys)
+      })).filter(row => row.first || row.second);
+      const priceLine = a.price != null && b.price != null
+        ? (a.price === b.price ? "سعر المنتجين متساوي." : "الأوفر في السعر هو " + (a.price < b.price ? a.name : b.name) + " بفارق " + Math.abs(a.price - b.price) + " جنيه.")
+        : "بيانات السعر غير مكتملة، لذلك لا يمكن تحديد الأوفر.";
+      const reply = "دي مقارنة بين المنتجين بناءً على البيانات المسجلة في المتجر. " + priceLine +
+        (comparisonRows.length ? " المواصفات المعروضة هي المتاحة فقط، وأي خانة غير مسجلة لن أفترضها." : " المتجر لا يعرض حاليًا مواصفات تفصيلية مسجلة لهذين المنتجين؛ المتاح للمقارنة الآن هو السعر فقط.");
+      return { reply, products: [a, b], mode: "comparison", comparison: comparisonRows };
     }
   }
   if (budget != null && recommendIntent && words.length === 0) {
@@ -262,7 +295,9 @@ function storeReply(message, products, categories) {
     }).filter(item => Number.isFinite(item.budgetPrice) && item.budgetPrice > 0 && item.budgetPrice <= budget)
       .sort((a, b) => a.budgetPrice - b.budgetPrice);
   }
-  const chosenRanked = recommendIntent ? candidateRanked.slice(0, 3) : (broadIntent ? ranked : candidateRanked.slice(0, 20));
+  const chosenRanked = budget != null && recommendIntent && words.length === 0
+    ? candidateRanked
+    : recommendIntent ? candidateRanked.slice(0, 3) : (broadIntent ? ranked : candidateRanked.slice(0, 20));
   const selected = chosenRanked.map(item => publicProduct(item.product));
   if (!selected.length) {
     const serviceQuestion = /(الشحن|توصيل|استبدال|استرجاع|اوردر|طلب|دفع|فيزا|عنوان|مواعيد|خدمه العملاء)/.test(q);
@@ -353,6 +388,8 @@ async function handleChat(request, env, headers) {
   return Response.json({
     reply: result.reply,
     products: result.products,
+    mode: result.mode || "products",
+    comparison: result.comparison || [],
     source: "easyorders_catalog"
   }, { headers });
 }
