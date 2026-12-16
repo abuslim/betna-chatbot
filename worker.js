@@ -47,8 +47,8 @@ function normalize(value) {
 function safeText(value, limit) {
   return String(value || "")
     .slice(0, limit)
-    .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}/gi, "[بريد إلكتروني مخفي]")
-    .replace(/(?:\\+?20)?0?1[0125]\\d{8}/g, "[رقم هاتف مخفي]");
+    .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, "[بريد إلكتروني مخفي]")
+    .replace(/(?:\+?20)?0?1[0125]\d{8}/g, "[رقم هاتف مخفي]");
 }
 
 function scoreProduct(product, words) {
