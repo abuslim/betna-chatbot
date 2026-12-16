@@ -293,6 +293,67 @@ export default {
       );
     }
 
+    if (url.pathname === "/api/debug-ramadan") {
+      try {
+        const [categories, products] = await Promise.all([getCategories(env), getProducts(env)]);
+        const matches = categories.filter(c => normalize(c.name || c.title || c.category_name || "").includes("رمضان"));
+        const filteredTests = [];
+        for (const category of matches.slice(0, 5)) {
+          const categoryId = category.id ?? category._id ?? category.category_id;
+          if (categoryId == null) {
+            filteredTests.push({ categoryName: category.name || category.title || "", error: "Category has no readable ID" });
+            continue;
+          }
+          const response = await fetch(
+            API_BASE + "/products?filter=category_id||eq||" + encodeURIComponent(String(categoryId)) + "&limit=10",
+            { headers: { "Api-Key": env.EASYORDERS_API_KEY, "Accept": "application/json" } }
+          );
+          const body = await response.json();
+          const list = unwrapList(body, ["products"]);
+          filteredTests.push({
+            categoryName: category.name || category.title || "",
+            categoryId: String(categoryId),
+            httpStatus: response.status,
+            responseKeys: body && typeof body === "object" && !Array.isArray(body) ? Object.keys(body) : [],
+            filteredCount: list.length,
+            products: list.slice(0, 8).map(p => ({
+              id: p.id ?? null,
+              name: p.name || "",
+              category_id: p.category_id ?? null,
+              categoryId: p.categoryId ?? null,
+              category: p.category ?? null,
+              categories: p.categories ?? null
+            }))
+          });
+        }
+        const sampleProducts = products.slice(0, 5).map(p => ({
+          id: p.id ?? null,
+          name: p.name || "",
+          categoryKeys: Object.keys(p).filter(k => /categor|collection|group/i.test(k)),
+          category_id: p.category_id ?? null,
+          categoryId: p.categoryId ?? null,
+          category: p.category ?? null,
+          categories: p.categories ?? null
+        }));
+        return Response.json({
+          diagnostic: "temporary-ramadan-check",
+          categoriesCount: categories.length,
+          productsCount: products.length,
+          matchingCategories: matches.slice(0, 5).map(c => ({
+            id: c.id ?? null,
+            _id: c._id ?? null,
+            category_id: c.category_id ?? null,
+            name: c.name || c.title || c.category_name || "",
+            keys: Object.keys(c)
+          })),
+          sampleProducts,
+          filteredTests
+        }, { headers: { ...headers, "Cache-Control": "no-store" } });
+      } catch (error) {
+        return Response.json({ error: "Diagnostic failed", detail: String(error).slice(0, 180) }, { status: 502, headers });
+      }
+    }
+
     let endpoint;
     if (url.pathname === "/api/products") endpoint = "/products";
     else if (url.pathname === "/api/categories") endpoint = "/categories/";
