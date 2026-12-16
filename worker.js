@@ -269,7 +269,7 @@ async function handleChat(request, env, headers) {
   try { categories = await getCategories(env); } catch { categories = []; }
 
   const normalizedMessage = normalize(message);
-  const categoryQueryWords = normalizedMessage.split(/\\s+/).filter(word =>
+  const categoryQueryWords = normalizedMessage.split(/\s+/).filter(word =>
     word.length >= 3 && !new Set(["عندكم","عايز","عاوزه","ممكن","قسم","المنتجات","منتجات","الاقسام","اقسام"]).has(word)
   );
   const matchingCategories = categories.filter(category => {
