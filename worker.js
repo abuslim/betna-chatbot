@@ -56,8 +56,22 @@ function safeText(value, limit) {
     .replace(/(?:\+?20)?0?1[0125]\d{8}/g, "[رقم هاتف مخفي]");
 }
 
-function quickConversationReply(message) {
+function quickConversationReply(message, messageHistory = []) {
   const q = normalize(message);
+  const casualIntent = /(سيبني اخد نفس|اخد نفس الاول|خد نفس|بالراحه|على مهلك|نتكلم شويه|نتكلم شوية|نتعرف شويه|نتعرف شوية|عرفت ان انت مساعد|عرفت انك مساعد|هشتري والله|هشتري ما تخافش|ما طلبتش لسه|انا ما طلبتش|ما طلبتش حاجه|اصبر الاول|استنى الاول|انت معايا|رحت فين|بتبيع لي|بياع شاطر|هتبيع لي|هتبيعلي)/.test(q);
+  if (casualIntent) {
+    return "😂 حاضر يا صاحبي، خد راحتك خالص. أنا معاك وبسمعك، احكيلي براحتك وإحنا مش مستعجلين على البيع 😊";
+  }
+  const previous = Array.isArray(messageHistory) ? [...messageHistory].reverse() : [];
+  const lastAssistant = previous.find(item => item && item.role === "assistant");
+  const lastAssistantText = normalize(lastAssistant && lastAssistant.content || "");
+  const lastUser = previous.find(item => item && item.role === "user");
+  const lastUserText = normalize(lastUser && lastUser.content || "");
+  const conversationalContext = /(ناخدها واحده واحده|نتكلم شويه|خد راحتك|احكيلي براحتك|مش مستعجلين|نتعرف على بعض)/.test(lastAssistantText);
+  const followupIsChat = conversationalContext && !/(عندكم|بكام|سعر|اسعار|رشح|اقترح|هديه|هدايا|قارن|تفاصيل|مواصفات|وريني|اعرض|عايز منتج|بدور على|عايز اشتري)/.test(q);
+  if (followupIsChat) {
+    return "أنا معاك يا صاحبي 😊 احكيلي براحتك، إيه اللي حابب نتكلم فيه؟";
+  }
   const greeting = /(^| )(اهلا|اهلا وسهلا|السلام عليكم|صباح الخير|مساء الخير|ازيك|اخبارك ايه|عامل ايه|هاي|السلام|عليكم)( |$)/.test(q);
   if (greeting && (q.split(/\s+/).length <= 5 || /^(ازيك|اخبارك ايه|ازيك اخبارك ايه|عامل ايه|السلام عليكم|صباح الخير|مساء الخير)$/.test(q))) {
     return "أهلاً بيك في بيتنا 😊 أنا تمام وجاهز أساعدك. بتدور على حاجة معينة؟";
@@ -287,8 +301,16 @@ async function storeReply(message, products, categories, env, messageHistory = [
     return { reply: "أهلاً بحضرتك في متجر بيتنا! أقدر أساعدك في المنتجات وأسعارها وتفاصيلها المتاحة على المتجر. تحب تدور على إيه؟", products: [] };
   }
 
-  const broadIntent = /(^| )(المنتجات|منتجات|كل المنتجات|عرض المنتجات|المتاح|المتاحه|ايه عندكم|عندكم ايه|وريني)( |$)/.test(q)
-    || /المنتجات.*(المتاحه|المتاحة|عندكم)/.test(q);
+  const catalogContinuationQuestion = /(هي دي كل المنتجات|دي كل المنتجات|كل المنتجات ولا|في منتجات تانيه|فيه منتجات تانيه|في حاجه تانيه|في حاجة تانية|هل دي كل المنتجات)/.test(q);
+  if (catalogContinuationQuestion) {
+    return {
+      reply: "لأ، دي مش كل المنتجات 😊 المتجر فيه " + visible.length + " منتج متاح حاليًا. اضغط «تحميل المزيد» تحت المنتجات عشان تشوف باقي المنتجات، وأنا معاك لو حابب تسأل عن أي حاجة.",
+      products: [],
+      mode: "conversation"
+    };
+  }
+  const broadIntent = /^(المنتجات|منتجات|كل المنتجات|عرض المنتجات|المتاح|المتاحه|ايه عندكم|عندكم ايه|وريني المنتجات|اعرض المنتجات)$/.test(q)
+    || /^(ايه عندكم طيب بيتباع|عندكم ايه بيتباع)$/.test(q);
   const implicitGiftIntent = /(حاجه|شيء|مفاجاه|حاجه تفرح|حاجه تسعد).{0,35}(مراتي|زوجتي|جوزي|زوجي|خطيبتي|خطيبي|ماما|بابا|والدتي|والدي)/.test(q);
   const giftIntent = /(هديه|هدايا|عيد ميلاد|عيد جواز|خطوبه|تخرج|نجاح|سبوع|مولود|مناسبه خاصه)/.test(q) || implicitGiftIntent;
   const hasGiftOccasion = /(عيد ميلاد|عيد جواز|خطوبه|تخرج|نجاح|سبوع|مولود|مناسبه خاصه)/.test(q);
@@ -553,7 +575,7 @@ async function handleChat(request, env, headers) {
     return Response.json({ error: "Message is required" }, { status: 400, headers });
   }
 
-  const quickReply = quickConversationReply(message);
+  const quickReply = quickConversationReply(message, payload.history);
   if (quickReply) {
     return Response.json({
       reply: quickReply,
