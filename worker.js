@@ -1,13 +1,8 @@
 /**
- * BETNA chatbot - secure EasyOrders + Gemini GenerateContent proxy.
- * Cloudflare Worker secrets:
- * EASYORDERS_API_KEY
- * GEMINI_API_KEY
+ * BETNA chatbot - answers using EasyOrders store catalog only.
+ * Cloudflare Worker secret required: EASYORDERS_API_KEY
  */
 const API_BASE = "https://api.easy-orders.net/api/v1/external-apps";
-const GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent";
-const GEMINI_MODEL = "gemini-3.8-flash";
-
 const ALLOWED_ORIGINS = new Set([
   "https://abuslim.github.io",
   "https://www.betna.shop",
@@ -132,12 +127,12 @@ function storeReply(message, products, categories) {
     };
   }
 
-  const greeting = /(^| )(اهلا|اهلا وسهلا|السلام عليكم|صباح الخير|مساء الخير|ازيك|هاي)( |$)/.test(q);
+  const greeting = /(^| )(اهلا|اهلا وسهلا|السلام عليكم|صباح الخير|مساء الخير|ازيك|هاي|السلام|عليكم)( |$)/.test(q);
   if (greeting && words.length === 0) {
     return { reply: "أهلاً بحضرتك في متجر بيتنا! أقدر أساعدك في المنتجات وأسعارها وتفاصيلها المتاحة على المتجر. تحب تدور على إيه؟", products: [] };
   }
 
-  const broadIntent = /(^| )(المنتجات|منتجات|كل المنتجات|عرض المنتجات|المتاح|ايه عندكم|عندكم ايه|وريني)( |$)/.test(q);
+  const broadIntent = /(^| )(المنتجات|منتجات|كل المنتجات|عرض المنتجات|المتاح|المتاحه|ايه عندكم|عندكم ايه|وريني)( |$)/.test(q);
   if (!words.length && !broadIntent) {
     return { reply: "أقدر أساعدك بمعلومات المنتجات الموجودة في متجر بيتنا. اكتب اسم المنتج أو نوعه، أو اطلب عرض المنتجات.", products: [] };
   }
@@ -151,8 +146,11 @@ function storeReply(message, products, categories) {
 
   const selected = ranked.slice(0, broadIntent ? 12 : 8).map(item => publicProduct(item.product));
   if (!selected.length) {
+    const serviceQuestion = /(الشحن|توصيل|استبدال|استرجاع|اوردر|طلب|دفع|فيزا|عنوان|مواعيد|خدمه العملاء)/.test(q);
     return {
-      reply: "ملقتش منتج مطابق للكلمات دي في بيانات المتجر. جرّب تكتب اسم المنتج بشكل تاني أو نوعه.",
+      reply: serviceQuestion
+        ? "المعلومة دي مش موجودة ضمن بيانات المنتجات اللي أقدر أعتمد عليها. الأفضل تتأكد من خدمة عملاء متجر بيتنا."
+        : "ملقتش منتج مطابق للكلمات دي في بيانات المتجر. جرّب تكتب اسم المنتج بشكل تاني أو نوعه.",
       products: []
     };
   }
