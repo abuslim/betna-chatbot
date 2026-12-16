@@ -17,7 +17,12 @@ header{background:#222b36;color:#fff;padding:15px 17px;font-weight:bold;font-siz
 form{display:flex;gap:8px;padding:10px;border-top:1px solid #eee}
 input{min-width:0;flex:1;border:1px solid #ddd;border-radius:18px;padding:11px;font-size:14px}
 form button{border:0;background:#222b36;color:#fff;border-radius:18px;padding:0 16px}
-a{color:#1b6b55}
+.product-card{display:flex;gap:12px;align-items:center;background:#fff;border:1px solid #e4dfd5;border-radius:14px;padding:10px;margin:9px 0;direction:rtl}
+.product-card img{width:92px;height:92px;object-fit:contain;background:#f7f5f0;border-radius:10px;flex:none}
+.product-info{min-width:0;flex:1}.product-name{font-weight:bold;font-size:14px;line-height:1.5;margin-bottom:5px}
+.product-price{font-weight:bold;color:#1b6b55;margin-bottom:8px;font-size:14px}
+.product-link{display:inline-block;background:#222b36;color:#fff;text-decoration:none;border-radius:18px;padding:7px 13px;font-size:12px}
+.product-empty-image{width:92px;height:92px;display:grid;place-items:center;background:#f7f5f0;color:#8b8b8b;border-radius:10px;font-size:11px;text-align:center;flex:none}
 </style>
 </head>
 <body>
@@ -56,16 +61,39 @@ a{color:#1b6b55}
      add("أهلاً بيك في بيتنا 👋\nحصلت مشكلة في الاتصال ببيانات المتجر. جرّب تاني بعد شوية أو تواصل مع خدمة العملاء.");
    }
  }
- function productText(p){
-   const name=p.name || p.title || "منتج";
-   const price=p.sale_price || p.price;
-   const desc=String(p.description||"").replace(/<[^>]*>/g," ").replace(/\s+/g," ").trim();
-   const url=p.slug ? "https://www.betna.shop/products/"+p.slug : "";
-   return "• "+name+(price!=null ? "\nالسعر: "+price+" جنيه":"")+(desc ? "\n"+desc.slice(0,180):"")+(url ? "\nرابط المنتج: "+url:"");
+ function imageOf(p){
+   const first = Array.isArray(p.images) ? p.images[0] : p.images;
+   if(typeof first === "string") return first;
+   if(first && typeof first === "object") return first.url || first.src || first.image_url || "";
+   return p.image_url || p.image || p.thumb || p.thumbnail || p.main_image || p.product_image || "";
  }
- function showProducts(list){
+ function linkOf(p){
+   return p.url || p.product_url || p.permalink || p.link || (p.slug ? "https://www.betna.shop/products/"+p.slug : "");
+ }
+ function renderProducts(list){
    if(!list.length){add("ملقتش منتجات مطابقة. جرّب تكتب اسم مختلف أو اختار عرض المنتجات.");return;}
-   add("لقيت لك المنتجات دي:\n\n"+list.slice(0,8).map(productText).join("\n\n"));
+   const intro=document.createElement("div");intro.className="msg bot";intro.textContent="لقيت لك المنتجات دي:";messages.appendChild(intro);
+   list.slice(0,8).forEach(p=>{
+     const card=document.createElement("article");card.className="product-card";
+     const imgUrl=imageOf(p);
+     if(imgUrl){
+       const img=document.createElement("img");img.src=imgUrl;img.alt=p.name||p.title||"صورة المنتج";img.loading="lazy";
+       img.onerror=()=>{const fallback=document.createElement("div");fallback.className="product-empty-image";fallback.textContent="الصورة غير متاحة";img.replaceWith(fallback)};
+       card.appendChild(img);
+     } else {
+       const noimg=document.createElement("div");noimg.className="product-empty-image";noimg.textContent="لا توجد صورة";card.appendChild(noimg);
+     }
+     const info=document.createElement("div");info.className="product-info";
+     const name=document.createElement("div");name.className="product-name";name.textContent=p.name||p.title||"منتج";
+     const price=document.createElement("div");price.className="product-price";
+     const value=p.sale_price ?? p.price;
+     price.textContent=value!=null ? "السعر: "+value+" جنيه" : "السعر غير متاح";
+     info.append(name,price);
+     const href=linkOf(p);
+     if(href){const a=document.createElement("a");a.className="product-link";a.href=href;a.target="_blank";a.rel="noopener";a.textContent="عرض المنتج";info.appendChild(a)}
+     card.appendChild(info);messages.appendChild(card);
+   });
+   messages.scrollTop=messages.scrollHeight;
  }
  function answer(q){
    const n=normalize(q);
@@ -74,13 +102,13 @@ a{color:#1b6b55}
      add(categories.length ? "الأقسام المتاحة:\n"+categories.slice(0,30).map(x=>"• "+(x.name||x.title||"قسم")).join("\n") : "مش قادر أجيب الأقسام حاليًا."); return;
    }
    if(n.includes("منتج")||n.includes("المنتجات")||n.includes("كل المنتجات")){
-     showProducts(products.slice(0,8)); return;
+     renderProducts(products.slice(0,8)); return;
    }
    const matches=products.filter(p=>normalize([p.name,p.description,p.sku].join(" ")).includes(n)).slice(0,8);
-   if(matches.length){showProducts(matches);return;}
+   if(matches.length){renderProducts(matches);return;}
    const words=n.split(/\s+/).filter(w=>w.length>2);
    const loose=products.filter(p=>words.some(w=>normalize([p.name,p.description].join(" ")).includes(w))).slice(0,8);
-   if(loose.length){showProducts(loose);return;}
+   if(loose.length){renderProducts(loose);return;}
    add("مش لاقي المنتج بالوصف ده في بيانات المتجر. جرّب تكتب اسم المنتج بشكل أقصر، أو اختار عرض المنتجات.");
  }
  document.querySelectorAll("[data-action]").forEach(b=>b.addEventListener("click",()=>{add(b.textContent,"user");answer(b.dataset.action==="categories"?"الأقسام":"المنتجات")}));
