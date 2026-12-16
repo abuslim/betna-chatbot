@@ -127,7 +127,7 @@ function storeReply(message, products, categories) {
     "عرض","وريني","اعرض","كل","متاح","المتاح","موجود","موجوده","المتاحه",
     "بالصور","صوره","صور","الاقسام","اقسام","قسم","رشح","رشحلي","رشحولي",
     "مناسب","مناسبه","ابعت","ابعتلي","صورته","رابطه","رابط","رابطه",
-    "تفاصيل","معلومات","منتج","حاجه","الحاجه","اسمه","المتجر","مش","لي","ل","مع","عند","اي","عايز","عايزه"
+    "تفاصيل","معلومات","منتج","حاجه","الحاجه","اسمه","المتجر","مش","لي","ل","مع","عند","اي","عايز","عايزه","شهر","شهور"
   ]);
   const words = q.split(/\s+/).filter(word =>
     word.length > 1 && /[a-z\u0600-\u06FF]/i.test(word) && !stopWords.has(word)
@@ -135,6 +135,26 @@ function storeReply(message, products, categories) {
 
   const visible = products.filter(p => p && p.hidden !== true && p.name);
   const categoryIntent = /(^| )(الاقسام|اقسام|قسم|التصنيفات|تصنيفات)( |$)/.test(q);
+  const categoryLabel = c => normalize(c && (c.name || c.title || c.category_name || c.label) || "");
+  const categoryMatches = categories.filter(c => {
+    const label = categoryLabel(c);
+    return label && words.some(word => word.length >= 3 && (label.includes(word) || word.includes(label)));
+  });
+  const categoryProductMatches = (p, category) => {
+    const targetName = categoryLabel(category);
+    const targetIds = [category.id, category._id, category.category_id].filter(v => v != null).map(String);
+    const directNames = [
+      p.category_name, p.categoryName,
+      p.category && (p.category.name || p.category.title || p.category.category_name),
+      ...(Array.isArray(p.categories) ? p.categories.map(c => typeof c === "string" ? c : c && (c.name || c.title || c.category_name)) : [])
+    ].filter(Boolean).map(normalize);
+    if (targetName && directNames.some(name => name === targetName || name.includes(targetName))) return true;
+    const directIds = [p.category_id, p.categoryId, p.category && (p.category.id || p.category._id),
+      ...(Array.isArray(p.category_ids) ? p.category_ids : []),
+      ...(Array.isArray(p.categories) ? p.categories.map(c => c && typeof c === "object" ? (c.id || c._id || c.category_id) : null) : [])
+    ].filter(v => v != null).map(String);
+    return targetIds.some(id => directIds.includes(id));
+  };
   if (categoryIntent) {
     const names = categories.map(c => String(c.name || c.title || c.category_name || "")).filter(Boolean);
     return {
@@ -154,6 +174,17 @@ function storeReply(message, products, categories) {
     || /المنتجات.*(المتاحه|المتاحة|عندكم)/.test(q);
   if (!words.length && !broadIntent) {
     return { reply: "أكيد أساعدك، بس محتاج أعرف بتدور على نوع منتج إيه؟ اكتب اسمه أو استخدامه، وأنا هعرض لك المنتجات المطابقة من المتجر فقط.", products: [] };
+  }
+
+  if (categoryMatches.length) {
+    const categoryProducts = visible.filter(p => categoryMatches.some(c => categoryProductMatches(p, c)));
+    const selected = categoryProducts.map(publicProduct);
+    return {
+      reply: selected.length
+        ? "دي المنتجات الموجودة في قسم " + categoryMatches.map(categoryLabel).join(" و ") + " فقط، من متجر بيتنا:"
+        : "لقيت القسم المطلوب، لكن مش قادر أحدد المنتجات التابعة له من بيانات المتجر الحالية. تقدر تفتح القسم من المتجر مباشرة.",
+      products: selected
+    };
   }
 
   const ranked = visible.map(product => {
