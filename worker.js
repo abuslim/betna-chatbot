@@ -55,6 +55,25 @@ function scoreProduct(product, words) {
   );
 }
 
+async function fetchProductsPage(env, page, pageSize) {
+  let lastError;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      const response = await fetch(
+        API_BASE + "/products?page=" + page + "&limit=" + pageSize,
+        { headers: { "Api-Key": env.EASYORDERS_API_KEY, "Accept": "application/json" } }
+      );
+      if (response.ok) return await response.json();
+      lastError = new Error("EasyOrders products request failed: " + response.status);
+      if (response.status !== 429 && response.status < 500) break;
+    } catch (error) {
+      lastError = error;
+    }
+    if (attempt < 2) await new Promise(resolve => setTimeout(resolve, attempt === 0 ? 300 : 900));
+  }
+  throw lastError || new Error("EasyOrders products request failed");
+}
+
 async function getProducts(env) {
   const all = [];
   const seen = new Set();
@@ -62,12 +81,8 @@ async function getProducts(env) {
   const maxPages = 100;
 
   for (let page = 1; page <= maxPages; page++) {
-    const response = await fetch(
-      API_BASE + "/products?page=" + page + "&limit=" + pageSize,
-      { headers: { "Api-Key": env.EASYORDERS_API_KEY, "Accept": "application/json" } }
-    );
-    if (!response.ok) throw new Error("EasyOrders products request failed: " + response.status);
-    const batch = unwrapList(await response.json(), ["products"]);
+    const body = await fetchProductsPage(env, page, pageSize);
+    const batch = unwrapList(body, ["products"]);
     if (!batch.length) break;
 
     let added = 0;
@@ -488,7 +503,8 @@ async function handleChat(request, env, headers) {
   let allProducts;
   try {
     allProducts = await getProducts(env);
-  } catch {
+  } catch (error) {
+    console.error("getProducts failed:", error && error.message ? error.message : String(error));
     return Response.json(
       { error: "تعذر تحميل بيانات المنتجات من المتجر." },
       { status: 502, headers }
