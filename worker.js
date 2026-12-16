@@ -32,12 +32,21 @@ function unwrapList(value, keys) {
 function normalize(value) {
   return String(value || "")
     .toLowerCase()
+    .replace(/[٠-٩]/g, digit => String("٠١٢٣٤٥٦٧٨٩".indexOf(digit)))
+    .replace(/[۰-۹]/g, digit => String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit)))
     .replace(/[أإآ]/g, "ا")
     .replace(/ة/g, "ه")
     .replace(/ى/g, "ي")
     .replace(/[ًٌٍَُِّْـ]/g, "")
+    .replace(/\s+/g, " ")
     .replace(/[^\p{L}\p{N}\s]/gu, " ")
     .trim();
+}
+
+function extractBudget(text) {
+  const q = normalize(text);
+  const match = q.match(/(?:في حدود|في رينج|لحد|حد اقصي|بحد اقصي|مايزيدش عن|ما يزيدش عن|مش اكتر من|متعديش|اقل من|ميزانيه|ميزانيتي|معايا)\s*(\d{2,6})/);
+  return match ? Number(match[1]) : null;
 }
 
 function safeText(value, limit) {
@@ -261,17 +270,18 @@ async function storeReply(message, products, categories, env, messageHistory = [
 
   const broadIntent = /(^| )(المنتجات|منتجات|كل المنتجات|عرض المنتجات|المتاح|المتاحه|ايه عندكم|عندكم ايه|وريني)( |$)/.test(q)
     || /المنتجات.*(المتاحه|المتاحة|عندكم)/.test(q);
-  const giftIntent = /(هديه|هدايا|عيد ميلاد|عيد جواز|خطوبه|تخرج|نجاح|سبوع|مولود|مناسبه خاصه)/.test(q);
+  const implicitGiftIntent = /(حاجه|شيء|مفاجاه|حاجه تفرح|حاجه تسعد).{0,35}(مراتي|زوجتي|جوزي|زوجي|خطيبتي|خطيبي|ماما|بابا|والدتي|والدي)/.test(q);
+  const giftIntent = /(هديه|هدايا|عيد ميلاد|عيد جواز|خطوبه|تخرج|نجاح|سبوع|مولود|مناسبه خاصه)/.test(q) || implicitGiftIntent;
   const hasGiftOccasion = /(عيد ميلاد|عيد جواز|خطوبه|تخرج|نجاح|سبوع|مولود|مناسبه خاصه)/.test(q);
   const priorTurns = Array.isArray(messageHistory) ? messageHistory : [];
   const lastAssistant = [...priorTurns].reverse().find(item => item && item.role === "assistant");
   const lastAssistantText = normalize(lastAssistant && lastAssistant.content || "");
   const wasAskedOccasion = /الهديه لمناسبه ايه/.test(lastAssistantText);
   const wasAskedRecipient = /الهديه لمين/.test(lastAssistantText);
-  const recipient = /(راجل|رجل|زوج|جوزي|بابا|والدي|اخويا|صاحبي|شاب)/.test(q) ? "male"
-    : /(ست|مرأه|مراه|زوجه|مراتي|زوجتي|ماما|والدتي|اختي|صاحبتي|بنت كبيره)/.test(q) ? "female"
-    : /(طفل|طفله|ابني|ابنتي|ابني|بنتي|ولد صغير|بنت صغيره)/.test(q) ? "child"
-    : /(مش فارقه|اي حد|اي شخص|عامه|للجميع)/.test(q) ? "any" : null;
+  const recipient = /(راجل|رجل|زوج|جوزي|زوجي|بابا|والدي|ابويا|اخويا|اخي|صاحبي|صديقي|شاب)/.test(q) ? "male"
+    : /(ست|مرأه|مراه|زوجه|مراتي|زوجتي|خطيبتي|ماما|والدتي|امي|اختي|صاحبتي|صديقتي|بنت كبيره)/.test(q) ? "female"
+    : /(طفل|طفله|ابني|ابنتي|بنتي|ابني الصغير|بنتي الصغيره|ولد صغير|بنت صغيره|بيبي|رضيع)/.test(q) ? "child"
+    : /(مش فارقه|مش مهم لمين|اي حد|اي شخص|عامه|للجميع)/.test(q) ? "any" : null;
   const occasionFollowup = wasAskedOccasion && /(عيد ميلاد|عيد جواز|خطوبه|تخرج|نجاح|سبوع|مولود|مناسبه خاصه|من غير مناسبه)/.test(q);
   const directGiftRecipient = giftIntent && !!recipient && /(هديه|هدايا)/.test(q);
   const recipientFollowup = (wasAskedRecipient && !!recipient) || directGiftRecipient;
@@ -286,22 +296,25 @@ async function storeReply(message, products, categories, env, messageHistory = [
   }
   if (recipientFollowup) {
     const giftTerms = recipient === "male"
-      ? ["ماكينة حلاقة","حلاقة","الكتروني","سماعة","ساعة","محفظة","عدة","اداة","مسن"]
+      ? ["ماكينة حلاقة","حلاقة","سماعة","ساعة","محفظة","عدة رجالي","اداة رجالي","مسن"]
       : recipient === "female"
-        ? ["اباجوره","ديكور","مطبخ","عنايه","منظم منزلي","اضاءه ديكوريه","شنطه نسائيه","اكسسوارات نسائيه","عطور","مكياج"]
+        ? ["اباجوره","شموع","عنايه","منظم منزلي","اضاءه ديكوريه","شنطه نسائيه","اكسسوارات نسائيه","عطور","مكياج","باسكت ديكور"]
         : recipient === "child"
           ? ["لعبه","اطفال","طفل","بروجكتور","رجل الفضاء","سرير وشنطة الأطفال","مولود"]
           : ["بروجكتور","رجل الفضاء","ماكينة حلاقة","الكتروني","ديكور","لعبه","لعبة"];
     const childOnlyTerms = ["طفل","اطفال","مولود","رضيع","سرير وشنطه","شنطه الاطفال","لعبه اطفال"];
     const giftSeen = new Set();
-    const giftBudgetMatch = q.match(/(?:في حدود|لحد|اقل من|بحد اقصي|ميزانيه|ميزانيتي)\s*(\d{2,6})/);
-    const giftBudget = giftBudgetMatch ? Number(giftBudgetMatch[1]) : null;
+    const giftBudget = extractBudget(q);
     const giftRanked = visible.map(product => {
       const name = normalize(product.name);
       const text = normalize([product.name, product.description, product.short_description].filter(Boolean).join(" "));
       const rawPrice = product.sale_price != null && Number(product.sale_price) > 0 ? product.sale_price : product.price;
       const price = Number(rawPrice);
-      const score = giftTerms.reduce((sum, term) => sum + (text.includes(normalize(term)) ? (name.includes(normalize(term)) ? 3 : 1) : 0), 0);
+      const score = giftTerms.reduce((sum, term) => {
+        const normalizedTerm = normalize(term);
+        if (!text.includes(normalizedTerm)) return sum;
+        return sum + (name.includes(normalizedTerm) ? 4 : 1);
+      }, 0);
       const childOnly = recipient === "female" && childOnlyTerms.some(term => text.includes(normalize(term)));
       const identity = String(product.id || product.slug || (name + "|" + String(rawPrice || "")));
       return { product, score, identity, childOnly, price };
@@ -371,8 +384,7 @@ async function storeReply(message, products, categories, env, messageHistory = [
 
   const compareIntent = /(قارن|مقارنه|مقارنة|الفرق بين|انهي افضل|ايهما افضل)/.test(q);
   const recommendIntent = giftIntent || /(رشح|ترشح|انسب|مناسب|اختار|اقتراح|افضل حاجه|احسن حاجه|هديه|هدايا)/.test(q);
-  const budgetMatch = q.match(/(?:في حدود|لحد|اقل من|اكثر من|بحد اقصي|ميزانيه|ميزانيتي)\s*(\d{2,6})/);
-  const budget = budgetMatch ? Number(budgetMatch[1]) : null;
+  const budget = extractBudget(q);
   let candidateRanked = ranked;
   if (budget != null) {
     candidateRanked = ranked.filter(item => {
