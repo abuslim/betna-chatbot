@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>مساعد بيتنا</title>
+<title>بيتـنا</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;font-family:Arial,sans-serif;background:transparent!important;color:#eafcff;min-height:100vh;padding:0;display:block;text-shadow:0 0 9px #36dfff66}
@@ -11,7 +11,7 @@ body{margin:0;font-family:Arial,sans-serif;background:transparent!important;colo
 .chat{width:100%;max-width:none;height:100vh;min-height:0;margin:0;background:transparent!important;border:0;border-radius:0;overflow:hidden;box-shadow:none;display:flex;flex-direction:column}
 
 @media(max-width:480px){.chat{height:100vh;min-height:0}}
-header,.status{display:none!important}
+header,.status,#status{display:none!important}
 .status{font-size:11px;font-weight:normal;color:#9cefff}
 #messages{flex:1;overflow:auto;padding:12px;background:transparent!important;scrollbar-color:#35dfff66 transparent}
 .msg{max-width:94%;padding:10px 14px;border-radius:15px;margin:8px 0;font-size:14px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere;color:#eaffff;background:#062a4599;border:1px solid #48e8ff99;box-shadow:0 0 14px #19cfff44,inset 0 0 12px #28dfff22;backdrop-filter:blur(5px)}
@@ -48,7 +48,7 @@ form button{border:1px solid #72f5ff;background:#087aa8cc;color:#fff;border-radi
 </head>
 <body>
 <section class="chat">
-<span class="status" id="status" hidden></span>
+
 <div id="messages" aria-live="polite"></div>
 <div class="actions">
 <button type="button" data-action="products">عرض المنتجات</button>
@@ -61,7 +61,6 @@ form button{border:1px solid #72f5ff;background:#087aa8cc;color:#fff;border-radi
  const API = "https://plain-thunder-1394.abuslim68.workers.dev";
  const STORE = "https://www.betna.shop";
  const messages = document.getElementById("messages");
- const status = document.getElementById("status");
  const input = document.getElementById("question");
  let products = [], categories = [], loaded = false;
  const add = (text, who="bot") => {
@@ -79,9 +78,9 @@ form button{border:1px solid #72f5ff;background:#087aa8cc;color:#fff;border-radi
      categories=Array.isArray(cr)?cr:(cr.data||cr.categories||[]);
      products=products.filter(p=>p && p.hidden!==true);
      categories=categories.filter(c=>c && c.hidden!==true);
-     loaded=true;status.textContent="متصل بالمتجر";
+     loaded=true;
      add("أهلاً بيك في بيتنا 👋\nاختار عرض المنتجات أو الأقسام، أو اكتب اسم الحاجة اللي بتدور عليها.");
-   }catch(e){status.textContent="تعذر الاتصال";add("حصلت مشكلة في تحميل بيانات المتجر. السبب: "+(e&&e.message?e.message:"خطأ غير معروف"));}
+   }catch(e){add("حصلت مشكلة في تحميل بيانات المتجر. السبب: "+(e&&e.message?e.message:"خطأ غير معروف"));}
  }
  function productUrl(p){return p.slug?STORE+"/products/"+encodeURIComponent(p.slug):"";}
  function categoryUrl(c){return c.slug?STORE+"/collections/"+encodeURIComponent(c.slug):"";}
@@ -191,7 +190,6 @@ form button{border:1px solid #72f5ff;background:#087aa8cc;color:#fff;border-radi
  async function askAI(q){
    if(!loaded){add("بيانات المتجر لسه بتتحمّل. استنى لحظة وجرب تاني.");return;}
    input.disabled=true;
-   status.textContent="جاري تجهيز الرد...";
    try{
      const response=await fetch(API+"/api/chat",{
        method:"POST",
@@ -206,9 +204,8 @@ form button{border:1px solid #72f5ff;background:#087aa8cc;color:#fff;border-radi
      if(data.mode==="comparison"&&Array.isArray(data.comparison))renderComparison(data.comparison);
      if(Array.isArray(data.products))renderAIProducts(data.products,data.mode);
    }catch(e){
-     status.textContent="تعذر الرد";
      add("تعذر رد المساعد: "+(e&&e.message?e.message:"خطأ غير معروف")+"\nابعتلي نص الرسالة دي عشان أحدد السبب.");
-   }finally{input.disabled=false;input.focus();if(status.textContent==="جاري تجهيز الرد...")status.textContent="متصل بالمتجر";}
+   }finally{input.disabled=false;input.focus();}
  }
  function answer(q){
    if(!loaded){add("بيانات المتجر لسه بتتحمّل. استنى لحظة وجرب تاني.");return;}
