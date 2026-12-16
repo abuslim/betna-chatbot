@@ -52,47 +52,6 @@ form button{border:1px solid #72f5ff;background:#087aa8cc;color:#fff;border-radi
 
 .empty-image{height:145px;display:grid;place-items:center;background:#06283b88;color:#777;font-size:12px}
 @media(max-width:360px){.product-list{grid-template-columns:1fr}.product-card{flex-direction:row}.product-card img,.empty-image{width:110px;height:110px;flex:none}}
-
-/* Transparent product presentation: visually blend white photo backgrounds into the store page */
-.product-list .product-card,
-#messages .product-list .product-card{
-  background:transparent!important;
-  border:0!important;
-  box-shadow:none!important;
-  overflow:visible!important;
-}
-.product-list .product-card img,
-#messages .product-list .product-card img{
-  background:transparent!important;
-  padding:5px!important;
-  mix-blend-mode:multiply!important;
-  object-fit:contain!important;
-}
-.product-list .product-info,
-#messages .product-list .product-info{
-  background:transparent!important;
-  padding:7px 5px!important;
-}
-.product-list .product-name,
-#messages .product-list .product-name{
-  color:#111!important;
-  -webkit-text-fill-color:#111!important;
-  text-shadow:0 1px 3px #fff,0 0 6px #fff!important;
-}
-.product-list .product-price,
-#messages .product-list .product-price{
-  color:#111!important;
-  -webkit-text-fill-color:#111!important;
-  background:#ffffffbb!important;
-  border-radius:8px!important;
-  padding:7px 9px!important;
-  text-shadow:none!important;
-}
-.product-list .product-link,
-#messages .product-list .product-link{
-  text-shadow:none!important;
-}
-
 </style>
 </head>
 <body>
