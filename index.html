@@ -322,6 +322,50 @@ form button{border:1px solid #72f5ff;background:#087aa8cc;color:#fff;border-radi
 /* Keep robot head clear above the conversation */
 #messages{padding-top:125px!important}
 
+
+/* Final card refinement: slightly narrower, keep product image size unchanged */
+@media(max-width:767px){
+  #messages .product-list{
+    grid-template-columns:minmax(0,260px)!important;
+    justify-content:center!important;
+    justify-items:center!important;
+  }
+  #messages .product-list > .product-card{
+    width:100%!important;
+    max-width:260px!important;
+    margin-inline:auto!important;
+  }
+  #messages .product-list > .product-card > img,
+  #messages .product-list > .product-card > .empty-image{
+    width:100%!important;
+    height:145px!important;
+    min-height:145px!important;
+    max-height:145px!important;
+    flex:0 0 145px!important;
+    object-fit:contain!important;
+  }
+  #messages .product-list > .product-card > .product-info{
+    align-items:center!important;
+    text-align:center!important;
+  }
+  #messages .product-list .product-card .product-name,
+  #messages .product-list .product-card .product-description,
+  #messages .product-list .product-card .product-price,
+  #messages .product-list .product-card .product-link,
+  #messages .product-list .product-card button,
+  #messages .product-list .product-card a{
+    text-align:center!important;
+  }
+  #messages .product-list .product-card .product-name,
+  #messages .product-list .product-card .product-description,
+  #messages .product-list .product-card .product-price,
+  #messages .product-list .product-card .product-link{
+    width:100%!important;
+  }
+}
+.actions{justify-content:center!important}
+.actions button,form button{text-align:center!important}
+
 </style>
 </head>
 <body>
