@@ -285,17 +285,26 @@ async function storeReply(message, products, categories, env, messageHistory = [
   }
   if (recipientFollowup) {
     const giftTerms = recipient === "male"
-      ? ["ماكينة حلاقة","حلاقة","الكتروني","إلكتروني","سماعة","ساعة","محفظة","شنطة","عدة","اداة","أداة","مسن"]
+      ? ["ماكينة حلاقة","حلاقة","الكتروني","سماعة","ساعة","محفظة","عدة","اداة","مسن"]
       : recipient === "female"
-        ? ["ديكور","اباجورة","إضاءة","اضاءة","منظم","شنطة","مطبخ","عناية","بروجكتور","رجل الفضاء"]
+        ? ["اباجوره","ديكور","مطبخ","عنايه","منظم منزلي","اضاءه ديكوريه","شنطه نسائيه","اكسسوارات نسائيه","عطور","مكياج"]
         : recipient === "child"
-          ? ["لعبه","لعبة","أطفال","اطفال","طفل","بروجكتور","رجل الفضاء","سرير وشنطة الأطفال","مولود"]
-          : ["بروجكتور","رجل الفضاء","ماكينة حلاقة","الكتروني","إلكتروني","ديكور","شنطة","لعبه","لعبة"];
+          ? ["لعبه","اطفال","طفل","بروجكتور","رجل الفضاء","سرير وشنطة الأطفال","مولود"]
+          : ["بروجكتور","رجل الفضاء","ماكينة حلاقة","الكتروني","ديكور","لعبه","لعبة"];
+    const childOnlyTerms = ["طفل","اطفال","مولود","رضيع","سرير وشنطه","شنطه الاطفال","لعبه اطفال"];
+    const giftSeen = new Set();
     const giftRanked = visible.map(product => {
+      const name = normalize(product.name);
       const text = normalize([product.name, product.description, product.short_description].filter(Boolean).join(" "));
-      const score = giftTerms.reduce((sum, term) => sum + (text.includes(normalize(term)) ? 1 : 0), 0);
-      return { product, score };
-    }).filter(item => item.score > 0).sort((a,b) => b.score-a.score);
+      const score = giftTerms.reduce((sum, term) => sum + (text.includes(normalize(term)) ? (name.includes(normalize(term)) ? 3 : 1) : 0), 0);
+      const childOnly = recipient === "female" && childOnlyTerms.some(term => text.includes(normalize(term)));
+      const identity = String(product.id || product.slug || (name + "|" + String(product.price || product.sale_price || "")));
+      return { product, score, identity, childOnly };
+    }).filter(item => {
+      if (item.score <= 0 || item.childOnly || giftSeen.has(item.identity)) return false;
+      giftSeen.add(item.identity);
+      return true;
+    }).sort((a,b) => b.score-a.score);
     if (!giftRanked.length) {
       return { reply: "مش لاقي في بيانات المتجر تصنيف موثوق يخليني أرشح هدية مناسبة للشخص ده من غير تخمين. ممكن تقولّي نوع الهدية اللي تفضله، زي إلكترونيات أو أدوات منزلية أو ألعاب؟", products: [] };
     }
