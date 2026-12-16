@@ -326,6 +326,44 @@ export default {
       );
     }
 
+    if (url.pathname === "/api/debug-category") {
+      try {
+        const requested = normalize(url.searchParams.get("name") || "");
+        const categories = await getCategories(env);
+        const matches = categories.filter(category => {
+          const name = normalize(category.name || category.title || category.category_name || "");
+          const shortName = name.replace(/^ال/, "");
+          const shortRequested = requested.replace(/^ال/, "");
+          return name && (name.includes(shortRequested) || shortRequested.includes(name) ||
+            shortName.includes(shortRequested) || shortRequested.includes(shortName));
+        });
+        const details = [];
+        for (const category of matches) {
+          const id = category.id ?? category._id ?? category.category_id;
+          if (id == null) continue;
+          try {
+            const detail = await getCategoryDetails(env, id);
+            const linked = Array.isArray(detail && detail.products) ? detail.products : null;
+            details.push({
+              id, name: category.name || category.title || category.category_name || "",
+              categoryListProductsType: Array.isArray(category.products) ? "array" : category.products === null ? "null" : typeof category.products,
+              detailKeys: detail && typeof detail === "object" ? Object.keys(detail) : [],
+              detailProductsType: Array.isArray(linked) ? "array" : linked === null ? "null" : typeof (detail && detail.products),
+              detailProductsCount: linked ? linked.length : 0,
+              detailProductsSample: linked ? linked.slice(0, 15).map(p => ({id:p && (p.id ?? p._id ?? p.product_id), name:p && p.name})) : []
+            });
+          } catch (error) {
+            details.push({id, name: category.name || "", error: String(error).slice(0,160)});
+          }
+        }
+        return Response.json({diagnostic:"temporary-category-check", requestedName:requested, categoriesCount:categories.length, matches:details}, {
+          headers: {...headers, "Cache-Control":"no-store"}
+        });
+      } catch (error) {
+        return Response.json({diagnostic:"temporary-category-check", error:String(error).slice(0,200)}, {status:502, headers});
+      }
+    }
+
     let endpoint;
     if (url.pathname === "/api/products") endpoint = "/products";
     else if (url.pathname === "/api/categories") endpoint = "/categories/";
