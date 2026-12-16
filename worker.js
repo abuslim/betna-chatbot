@@ -56,6 +56,19 @@ function safeText(value, limit) {
     .replace(/(?:\+?20)?0?1[0125]\d{8}/g, "[رقم هاتف مخفي]");
 }
 
+function quickConversationReply(message) {
+  const q = normalize(message);
+  const greeting = /(^| )(اهلا|اهلا وسهلا|السلام عليكم|صباح الخير|مساء الخير|ازيك|اخبارك ايه|عامل ايه|هاي|السلام|عليكم)( |$)/.test(q);
+  if (greeting && (q.split(/\\s+/).length <= 5 || /^(ازيك|اخبارك ايه|ازيك اخبارك ايه|عامل ايه|السلام عليكم|صباح الخير|مساء الخير)$/.test(q))) {
+    return "أهلاً بيك في بيتنا 😊 أنا تمام وجاهز أساعدك. بتدور على حاجة معينة؟";
+  }
+  if (/(هتبيع لي على طول|هتبيعلي على طول|جاي ادور على حاجه|جاي ادور علي حاجه|بهزر معاك|يا عم انت هتبيع)/.test(q) &&
+      !/(عايز|عاوزه|عايزه|عاوز|بدور على|بدور عن|بكام|سعر|رشح|هديه|منتج|منتجات)/.test(q)) {
+    return "😂 ولا يهمك، خد راحتك! قولي بس بتدور على إيه، وأنا أساعدك تلاقيه من بيتنا.";
+  }
+  return null;
+}
+
 function scoreProduct(product, words) {
   const name = normalize(product.name);
   return words.reduce(
@@ -345,7 +358,7 @@ async function storeReply(message, products, categories, env, messageHistory = [
     for (let i = words.length - 1; i >= 0; i--) if (occasionWords.has(words[i])) words.splice(i, 1);
   }
   if (!words.length && !broadIntent && !giftIntent) {
-    return { reply: "أكيد أساعدك، بس محتاج أعرف بتدور على نوع منتج إيه؟ اكتب اسمه أو استخدامه، وأنا هعرض لك المنتجات المطابقة من المتجر فقط.", products: [] };
+    return { reply: "😄 معلش، ممكن توضحلي قصدك أكتر؟ أنا مساعد بيتنا، وموجود عشان أساعدك في اختيار المنتجات ومعرفة أسعارها وتفاصيلها. ❤️", products: [] };
   }
 
   if (categoryMatches.length) {
@@ -532,6 +545,17 @@ async function handleChat(request, env, headers) {
   const message = safeText(payload.message, 1000).trim();
   if (!message) {
     return Response.json({ error: "Message is required" }, { status: 400, headers });
+  }
+
+  const quickReply = quickConversationReply(message);
+  if (quickReply) {
+    return Response.json({
+      reply: quickReply,
+      products: [],
+      mode: "conversation",
+      comparison: [],
+      source: "easyorders_catalog"
+    }, { headers });
   }
 
   let allProducts;
