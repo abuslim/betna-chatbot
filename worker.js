@@ -387,7 +387,7 @@ async function storeReply(message, products, categories, env) {
   }
   const chosenRanked = budget != null && recommendIntent && words.length === 0
     ? candidateRanked
-    : recommendIntent ? candidateRanked.slice(0, 3) : (broadIntent ? ranked : candidateRanked.slice(0, 20));
+    : recommendIntent ? candidateRanked : (broadIntent ? ranked : candidateRanked.slice(0, 20));
   const selected = chosenRanked.map(item => publicProduct(item.product));
   if (!selected.length) {
     const serviceQuestion = /(الشحن|توصيل|استبدال|استرجاع|اوردر|طلب|دفع|فيزا|عنوان|مواعيد|خدمه العملاء)/.test(q);
@@ -404,12 +404,12 @@ async function storeReply(message, products, categories, env) {
     : budget != null
       ? "دي المنتجات المطابقة اللي أسعارها في حدود " + budget + " جنيه حسب السعر المسجل حاليًا في المتجر:"
       : recommendIntent
-        ? "دي أقرب 3 ترشيحات لطلبك حسب أسماء المنتجات وبياناتها المتاحة في المتجر:"
+        ? "دي المنتجات الأقرب لطلبك مرتبة من الأنسب حسب بيانات المتجر. هتلاقي أول 3 منتجات ظاهرة، واضغط «تحميل المزيد» عشان تشوف باقي النتائج:"
       : broadIntent
         ? "دي المنتجات المتاحة في متجر بيتنا. تقدر تتصفحها بالصور والأسعار وتفتح أي منتج للطلب:"
         : "لقيت المنتجات المطابقة لطلبك في متجر بيتنا، بالصور والأسعار وروابط الطلب:";
 
-  return { reply, products: selected, mode: compareIntent ? "comparison" : "products" };
+  return { reply, products: selected, mode: compareIntent ? "comparison" : (recommendIntent ? "recommendations" : "products") };
 }
 
 async function handleChat(request, env, headers) {
