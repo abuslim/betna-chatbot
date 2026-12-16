@@ -58,6 +58,11 @@ function safeText(value, limit) {
 
 function quickConversationReply(message, messageHistory = []) {
   const q = normalize(message);
+  // Natural greetings must be answered before any catalog intent is considered.
+  const naturalGreeting = /(^| )(صباح الفل|صباح الورد|صباح النور|صباح الخير|مساء الفل|مساء الورد|مساء النور|مساء الخير|صباحك فل|صباحك جميل)( |$)/.test(q);
+  if (naturalGreeting) {
+    return "صباح الفل والنور يا حبيبنا 😄 نورت بيتنا، أخبارك إيه؟";
+  }
   // Corrective/social objections take priority over broad catalog words such as "عندكم".
   const salesPressureIntent = /(مستعجل على البيع|مستعجل للبيع|ليه مستعجل|مستعجل كده|بتستعجل على البيع|استعجلت على البيع|هتبيع لي من اولها|هتبيعلي من اولها|مش مستعجل على البيع|مش جاي اشتري دلوقتي)/.test(q);
   const clarificationNotRequest = /(انا ما طلبتش حاجه|انا مطلبتش حاجه|ما طلبتش حاجه|مطلبتش حاجه|انا بسالك|انا بسألك|بسالك بس|بسألك بس|انا بس بستفسر|انا بستفسر بس)/.test(q);
