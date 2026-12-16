@@ -136,12 +136,12 @@ async function getProductDetails(env, productId) {
 
 function cleanDescription(value) {
   return String(value || "")
-    .replace(/<script[\\s\\S]*?<\\/script>/gi, " ")
-    .replace(/<style[\\s\\S]*?<\\/style>/gi, " ")
-    .replace(/<iframe[\\s\\S]*?<\\/iframe>/gi, " ")
-    .replace(/<\\s*br\\s*\\/?\\s*>/gi, "\\n")
-    .replace(/<\\s*\\/\\s*(p|div|li|h[1-6]|ul|ol)\\s*>/gi, "\\n")
-    .replace(/<\\s*li[^>]*>/gi, "• ")
+    .replace(/<script[\s\S]*?<\/script>/gi, " ")
+    .replace(/<style[\s\S]*?<\/style>/gi, " ")
+    .replace(/<iframe[\s\S]*?<\/iframe>/gi, " ")
+    .replace(/<\s*br\s*\/?\s*>/gi, "\n")
+    .replace(/<\s*\/\s*(p|div|li|h[1-6]|ul|ol)\s*>/gi, "\n")
+    .replace(/<\s*li[^>]*>/gi, "• ")
     .replace(/<[^>]*>/g, " ")
     .replace(/&nbsp;/gi, " ")
     .replace(/&amp;/gi, "&")
@@ -149,9 +149,9 @@ function cleanDescription(value) {
     .replace(/&#39;|&apos;/gi, "'")
     .replace(/&lt;/gi, "<")
     .replace(/&gt;/gi, ">")
-    .replace(/[ \\t]+/g, " ")
-    .replace(/ *\\n */g, "\\n")
-    .replace(/\\n{2,}/g, "\\n")
+    .replace(/[ \t]+/g, " ")
+    .replace(/ *\n */g, "\n")
+    .replace(/\n{2,}/g, "\n")
     .trim()
     .slice(0, 5000);
 }
@@ -159,19 +159,19 @@ function cleanDescription(value) {
 function descriptionHighlights(value) {
   const description = cleanDescription(value);
   if (!description) return "";
-  const featureMatch = description.match(/(?:أهم المميزات|المميزات الرئيسية|المميزات)\\s*[:：-]?\\s*([\\s\\S]*)/i);
+  const featureMatch = description.match(/(?:أهم المميزات|المميزات الرئيسية|المميزات)\s*[:：-]?\s*([\s\S]*)/i);
   const source = featureMatch && featureMatch[1] ? featureMatch[1] : description;
   const parts = source
-    .split(/\\n+|(?<=[.!؟])\\s+|[؛;،,]\\s*|\\s+\\u2022\\s*/u)
-    .map(part => part.replace(/^[-•*\\s]+/, "").trim())
+    .split(/\n+|(?<=[.!؟])\s+|[؛;،,]\s*|\s+•\s*/u)
+    .map(part => part.replace(/^[-•*\s]+/, "").trim())
     .filter(part => part.length > 12);
   const selected = [];
   for (const part of parts) {
     if (selected.length >= 4) break;
     if (selected.some(item => normalize(item) === normalize(part))) continue;
-    selected.push(part.length <= 150 ? part : part.slice(0, 147).replace(/\\s+\\S*$/, "") + "…");
+    selected.push(part.length <= 150 ? part : part.slice(0, 147).replace(/\s+\S*$/, "") + "…");
   }
-  return selected.map(part => "• " + part).join("\\n");
+  return selected.map(part => "• " + part).join("\n");
 }
 
 function productSearchText(p) {
