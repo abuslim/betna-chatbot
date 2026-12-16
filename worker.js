@@ -287,8 +287,16 @@ function storeReply(message, products, categories) {
       const priceLine = a.price != null && b.price != null
         ? (a.price === b.price ? "سعر المنتجين متساوي." : "الأوفر في السعر هو " + (a.price < b.price ? a.name : b.name) + " بفارق " + Math.abs(a.price - b.price) + " جنيه.")
         : "بيانات السعر غير مكتملة، لذلك لا يمكن تحديد الأوفر.";
-      const reply = "دي مقارنة بين المنتجين بناءً على البيانات المسجلة في المتجر. " + priceLine +
-        (comparisonRows.length ? " المواصفات المعروضة هي المتاحة فقط، وأي خانة غير مسجلة لن أفترضها." : " المتجر لا يعرض حاليًا مواصفات تفصيلية مسجلة لهذين المنتجين؛ المتاح للمقارنة الآن هو السعر فقط.");
+      const cheaper = a.price != null && b.price != null && a.price !== b.price
+        ? (a.price < b.price ? a : b) : null;
+      const reply = a.price != null && b.price != null
+        ? (a.price === b.price
+            ? "بالنسبة للسعر، الاتنين بنفس السعر (" + a.price + " جنيه)."
+            : "لو بتدور على السعر الأقل، " + cheaper.name + " هو الاختيار الأوفر؛ سعره " + cheaper.price + " جنيه بدل " + (cheaper === a ? b.price : a.price) + " جنيه، يعني هتوفر " + Math.abs(a.price - b.price) + " جنيه.")
+          + (comparisonRows.length > 1
+              ? " وفيه تفاصيل تانية متاحة تقدر تقارنها في الجدول تحت."
+              : " أما من ناحية الاستخدام والمميزات، تفاصيل المنتجين مش كافية عندي عشان أرشح واحد فيهم على التاني. افتح كارت كل منتج وشوف صوره وتفاصيله قبل ما تختار.")
+        : "أقدر أساعدك تقارن بينهم، لكن سعر واحد أو الاتنين مش ظاهر عندي حاليًا. شوف تفاصيل كل منتج في الكارتين تحت.";
       return { reply, products: [a, b], mode: "comparison", comparison: comparisonRows };
     }
   }
