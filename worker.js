@@ -56,16 +56,22 @@ function scoreProduct(product, words) {
 }
 
 async function getProducts(env) {
-  const response = await fetch(API_BASE + "/products", {
-    headers: {
-      "Api-Key": env.EASYORDERS_API_KEY,
-      "Accept": "application/json"
-    }
-  });
-  if (!response.ok) {
-    throw new Error("EasyOrders products request failed: " + response.status);
+  const all = [];
+  const pageSize = 100;
+  const maxPages = 100;
+
+  for (let page = 1; page <= maxPages; page++) {
+    const response = await fetch(
+      API_BASE + "/products?page=" + page + "&limit=" + pageSize,
+      { headers: { "Api-Key": env.EASYORDERS_API_KEY, "Accept": "application/json" } }
+    );
+    if (!response.ok) throw new Error("EasyOrders products request failed: " + response.status);
+    const batch = unwrapList(await response.json(), ["products"]);
+    if (!batch.length) break;
+    all.push(...batch);
+    if (batch.length < pageSize) break;
   }
-  return unwrapList(await response.json(), ["products"]);
+  return all;
 }
 
 function publicProduct(p) {
@@ -144,7 +150,7 @@ function storeReply(message, products, categories) {
   }).filter(item => broadIntent || item.score > 0)
     .sort((a, b) => b.score - a.score);
 
-  const selected = ranked.slice(0, broadIntent ? 12 : 8).map(item => publicProduct(item.product));
+  const selected = (broadIntent ? ranked : ranked.slice(0, 20)).map(item => publicProduct(item.product));
   if (!selected.length) {
     const serviceQuestion = /(الشحن|توصيل|استبدال|استرجاع|اوردر|طلب|دفع|فيزا|عنوان|مواعيد|خدمه العملاء)/.test(q);
     return {
@@ -155,12 +161,9 @@ function storeReply(message, products, categories) {
     };
   }
 
-  const lines = selected.slice(0, 8).map((p, i) =>
-    (i + 1) + "- " + p.name + (p.price != null && Number.isFinite(p.price) ? " — " + p.price + " جنيه" : " — السعر غير مسجل في بيانات المتجر")
-  );
   const reply = broadIntent
-    ? "دي مجموعة من المنتجات المسجلة حاليًا في المتجر، ومعاها الأسعار المتاحة. لو بتدور على حاجة معينة اكتب اسمها أو نوعها:\n" + lines.join("\n")
-    : "لقيت المنتجات الأقرب لطلبك في المتجر:\n" + lines.join("\n");
+    ? "دي المنتجات المتاحة في متجر بيتنا. تقدر تتصفحها بالصور والأسعار وتفتح أي منتج للطلب:"
+    : "دي المنتجات الأقرب لطلبك، بالصور والأسعار وروابط الطلب:";
 
   return { reply, products: selected };
 }
@@ -247,6 +250,20 @@ export default {
     else if (url.pathname === "/api/categories") endpoint = "/categories/";
     else {
       return Response.json({ error: "Not found" }, { status: 404, headers });
+    }
+
+    if (url.pathname === "/api/products") {
+      try {
+        const products = await getProducts(env);
+        return Response.json(products, {
+          headers: { ...headers, "Cache-Control": "no-store" }
+        });
+      } catch {
+        return Response.json(
+          { error: "تعذر تحميل بيانات المنتجات من المتجر." },
+          { status: 502, headers }
+        );
+      }
     }
 
     const upstream = await fetch(API_BASE + endpoint + url.search, {
