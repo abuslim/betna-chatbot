@@ -629,6 +629,9 @@ async function groqConversationReply(env, message, messageHistory = []) {
   if (!env.GROQ_API_KEY) return null;
 
   const history = Array.isArray(messageHistory) ? messageHistory : [];
+  // One Groq response per chat session; later turns use local replies only.
+  const previousUserTurns = history.filter(item => item && item.role === "user").length;
+  if (previousUserTurns >= 1) return null;
   const messages = history.slice(-4).map(item => {
     if (!item || !["user", "assistant"].includes(item.role)) return null;
     const content = safeText(item.content, 400)
