@@ -335,6 +335,34 @@ export default {
           category: p.category ?? null,
           categories: p.categories ?? null
         }));
+        const productCategoryStats = {
+          productsWithCategoriesArray: products.filter(p => Array.isArray(p.categories)).length,
+          productsWithCategoryObject: products.filter(p => p.category && typeof p.category === "object").length,
+          productsWithCategoryId: products.filter(p => p.category_id != null || p.categoryId != null).length,
+          productsWithAnyCategoryKey: products.filter(p => Object.keys(p).some(k => /categor/i.test(k))).length,
+          categoryExamples: products.filter(p => Array.isArray(p.categories) && p.categories.length).slice(0, 8).map(p => ({
+            id: p.id ?? null, name: p.name || "", categories: p.categories
+          }))
+        };
+        const singleCategoryTests = [];
+        for (const category of matches.slice(0, 5)) {
+          const categoryId = category.id ?? category._id ?? category.category_id;
+          if (categoryId == null) continue;
+          const response = await fetch(API_BASE + "/categories/" + encodeURIComponent(String(categoryId)), {
+            headers: { "Api-Key": env.EASYORDERS_API_KEY, "Accept": "application/json" }
+          });
+          const body = await response.json();
+          const item = body && (body.data || body.category || body);
+          singleCategoryTests.push({
+            httpStatus: response.status,
+            topLevelKeys: body && typeof body === "object" ? Object.keys(body) : [],
+            categoryKeys: item && typeof item === "object" ? Object.keys(item) : [],
+            category: item && typeof item === "object" ? {
+              id: item.id ?? null, name: item.name || "", products: item.products ?? null,
+              children: item.children ?? null, parent_id: item.parent_id ?? null
+            } : item
+          });
+        }
         return Response.json({
           diagnostic: "temporary-ramadan-check",
           categoriesCount: categories.length,
@@ -364,6 +392,8 @@ export default {
             ) : c.children && typeof c.children === "object" ? c.children : null
           })),
           sampleProducts,
+          productCategoryStats,
+          singleCategoryTests,
           filteredTests
         }, { headers: { ...headers, "Cache-Control": "no-store" } });
       } catch (error) {
