@@ -57,7 +57,8 @@ function scoreProduct(product, words) {
 
 async function getProducts(env) {
   const all = [];
-  const pageSize = 100;
+  const seen = new Set();
+  const pageSize = 20;
   const maxPages = 100;
 
   for (let page = 1; page <= maxPages; page++) {
@@ -68,8 +69,16 @@ async function getProducts(env) {
     if (!response.ok) throw new Error("EasyOrders products request failed: " + response.status);
     const batch = unwrapList(await response.json(), ["products"]);
     if (!batch.length) break;
-    all.push(...batch);
-    if (batch.length < pageSize) break;
+
+    let added = 0;
+    for (const product of batch) {
+      const key = String(product.id || product.slug || product.sku || "");
+      if (key && seen.has(key)) continue;
+      if (key) seen.add(key);
+      all.push(product);
+      added++;
+    }
+    if (added === 0) break;
   }
   return all;
 }
@@ -243,27 +252,6 @@ export default {
         { error: "Server is missing EasyOrders API secret" },
         { status: 500, headers }
       );
-    }
-
-    if (url.pathname === "/api/products-debug") {
-      const checks = [];
-      for (const params of ["page=1&limit=100", "page=2&limit=100", "page=1&limit=200"]) {
-        const response = await fetch(API_BASE + "/products?" + params, {
-          headers: { "Api-Key": env.EASYORDERS_API_KEY, "Accept": "application/json" }
-        });
-        let body = {};
-        try { body = await response.json(); } catch {}
-        const list = unwrapList(body, ["products"]);
-        checks.push({
-          query: params,
-          status: response.status,
-          count: list.length,
-          topLevelKeys: body && typeof body === "object" && !Array.isArray(body) ? Object.keys(body) : [],
-          dataKeys: body && body.data && !Array.isArray(body.data) && typeof body.data === "object" ? Object.keys(body.data) : [],
-          meta: body && (body.meta || body.pagination || body.links || body.total || body.totalPages || body.last_page) || null
-        });
-      }
-      return Response.json({ checks }, { headers: { ...headers, "Cache-Control": "no-store" } });
     }
 
     let endpoint;
