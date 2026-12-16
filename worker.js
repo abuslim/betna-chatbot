@@ -58,7 +58,16 @@ function safeText(value, limit) {
 
 function quickConversationReply(message, messageHistory = []) {
   const q = normalize(message);
-  // Explicit store requests always take priority over social wording.
+  // Corrective/social objections take priority over broad catalog words such as "عندكم".
+  const salesPressureIntent = /(مستعجل على البيع|مستعجل للبيع|ليه مستعجل|مستعجل كده|بتستعجل على البيع|استعجلت على البيع|هتبيع لي من اولها|هتبيعلي من اولها|مش مستعجل على البيع|مش جاي اشتري دلوقتي)/.test(q);
+  const clarificationNotRequest = /(انا ما طلبتش حاجه|انا مطلبتش حاجه|ما طلبتش حاجه|مطلبتش حاجه|انا بسالك|انا بسألك|بسالك بس|بسألك بس|انا بس بستفسر|انا بستفسر بس)/.test(q);
+  if (salesPressureIntent) {
+    return "😂 لا يا صاحبي مش مستعجل خالص، حقك تتكلم وتسأل براحتك. أنا هنا أساعدك، مش أضغط عليك في الشراء.";
+  }
+  if (clarificationNotRequest) {
+    return "آه فهمتك 😄 حقك عليّا، أنا استعجلت في عرض المنتجات. بيتنا فيه منتجات متنوعة للبيت والاستخدام اليومي، ونقدر نتكلم عن الأقسام أو أي حاجة تحب تعرفها من غير ما أعرض عليك منتجات دلوقتي.";
+  }
+
   const explicitStoreRequest = /(عندكم|بكام|سعر|اسعار|رشح|اقترح|هديه|هدايا|قارن|مقارنه|الفرق بين|تفاصيل|مواصفات|وريني|اعرض|المنتجات|منتج|قسم|اقسام|تصنيف|ميزانيه|في حدود|لحد|بتبيعوا ايه|بتبيع ايه|ايه عندكم)/.test(q);
   const socialConversationIntent = /(نتكلم|نتعرف|نتكلم شويه|نتعرف شويه|خلينا نتكلم|احكيلي|اسمعني|خد راحتك|سيبني اخد نفس|اخد نفس الاول|خد نفس|بالراحه|على مهلك|لسه بتكلم|لسه بفكر|مش مستعجل|متستعجلش|استنى افهم|اصبر افهم|عايز افهمك|عايز اعرفك|عرفت ان انت مساعد|عرفت انك مساعد|هشتري والله|هشتري ما تخافش|ما طلبتش لسه|انا ما طلبتش|ما طلبتش حاجه|اصبر الاول|استنى الاول|انت معايا|رحت فين|بتبيع لي|بياع شاطر|هتبيع لي|هتبيعلي)/.test(q);
   if (socialConversationIntent && !explicitStoreRequest) {
@@ -122,7 +131,7 @@ async function fetchProductsPage(env, page, pageSize) {
   throw lastError || new Error("EasyOrders products request failed");
 }
 
-async function getProducts(env) {
+async function loadProductsFromStore(env) {
   const all = [];
   const seen = new Set();
   const pageSize = 20;
@@ -144,6 +153,51 @@ async function getProducts(env) {
     if (added === 0 || batch.length < pageSize) break;
   }
   return all;
+}
+
+async function getProducts(env) {
+  // Keep a short-lived catalog cache to reduce EasyOrders calls and retain a
+  // last-known-good catalog if the store API temporarily returns 5xx.
+  const cacheKey = new Request("https://betna-chatbot-cache.internal/catalog-v1");
+  let cachedResponse = null;
+  let cachedProducts = null;
+  try {
+    cachedResponse = await caches.default.match(cacheKey);
+    if (cachedResponse) {
+      cachedProducts = await cachedResponse.clone().json();
+      const cachedAt = Number(cachedResponse.headers.get("x-catalog-cached-at") || 0);
+      if (cachedAt && Date.now() - cachedAt < 60000 && Array.isArray(cachedProducts)) {
+        return cachedProducts;
+      }
+    }
+  } catch (error) {
+    console.warn("Catalog cache read failed:", error && error.message ? error.message : String(error));
+    cachedResponse = null;
+    cachedProducts = null;
+  }
+
+  try {
+    const products = await loadProductsFromStore(env);
+    try {
+      const response = new Response(JSON.stringify(products), {
+        headers: {
+          "Content-Type": "application/json; charset=utf-8",
+          "Cache-Control": "public, max-age=3600",
+          "x-catalog-cached-at": String(Date.now())
+        }
+      });
+      await caches.default.put(cacheKey, response);
+    } catch (error) {
+      console.warn("Catalog cache write failed:", error && error.message ? error.message : String(error));
+    }
+    return products;
+  } catch (error) {
+    if (Array.isArray(cachedProducts) && cachedProducts.length) {
+      console.warn("Using last-known-good catalog after EasyOrders failure");
+      return cachedProducts;
+    }
+    throw error;
+  }
 }
 
 function publicProduct(p) {
