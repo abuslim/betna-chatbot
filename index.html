@@ -139,9 +139,9 @@ form button{border:0;background:#222b36;color:#fff;border-radius:18px;padding:0 
    messages.scrollTop += titleElement.getBoundingClientRect().top-messages.getBoundingClientRect().top-12;
  }
 
- function renderAIProducts(list){
+ function renderAIProducts(list, mode){
    if(!Array.isArray(list)||!list.length)return;
-   const titleElement=heading("المنتجات المطابقة لطلبك");
+   const titleElement=heading(mode==="comparison" ? "المنتجان محل المقارنة — كل منتج في كارت مستقل" : "المنتجات المطابقة لطلبك");
    const grid=document.createElement("div");grid.className="product-list";
    messages.appendChild(grid);
    renderBatches(grid,list,p=>{
@@ -176,7 +176,7 @@ form button{border:0;background:#222b36;color:#fff;border-radius:18px;padding:0 
      const reply=String(data.reply||"معلش، مقدرتش أجهز رد دلوقتي.");
      add(reply);
      history.push({role:"user",content:q},{role:"assistant",content:reply});
-     if(Array.isArray(data.products))renderAIProducts(data.products);
+     if(Array.isArray(data.products))renderAIProducts(data.products,data.mode);
    }catch(e){
      status.textContent="تعذر الرد";
      add("تعذر رد المساعد: "+(e&&e.message?e.message:"خطأ غير معروف")+"\nابعتلي نص الرسالة دي عشان أحدد السبب.");
