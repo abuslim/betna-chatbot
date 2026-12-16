@@ -193,6 +193,87 @@ form button{border:1px solid #72f5ff;background:#087aa8cc;color:#fff;border-radi
   }
 }
 
+/* Single centered product card per row */
+.product-list,
+#messages .product-list{
+  display:grid!important;
+  grid-template-columns:minmax(0,340px)!important;
+  justify-content:center!important;
+  justify-items:stretch!important;
+  grid-auto-rows:320px!important;
+  gap:14px!important;
+}
+.product-list > .product-card,
+#messages .product-list > .product-card{
+  width:100%!important;
+  max-width:340px!important;
+  height:320px!important;
+  min-height:320px!important;
+  max-height:320px!important;
+  margin:0 auto!important;
+  flex-direction:column!important;
+}
+.product-list > .product-card > img,
+#messages .product-list > .product-card > img{
+  width:100%!important;
+  height:145px!important;
+  min-width:0!important;
+  max-width:100%!important;
+  min-height:145px!important;
+  max-height:145px!important;
+  flex:0 0 145px!important;
+}
+.product-list > .product-card > .empty-image,
+#messages .product-list > .product-card > .empty-image{
+  width:100%!important;
+  height:145px!important;
+  min-height:145px!important;
+  flex:0 0 145px!important;
+}
+@media(max-width:360px){
+  .product-list,#messages .product-list{
+    grid-template-columns:minmax(0,1fr)!important;
+    grid-auto-rows:320px!important;
+  }
+  .product-list > .product-card,
+  #messages .product-list > .product-card{
+    height:320px!important;
+    min-height:320px!important;
+    max-height:320px!important;
+    flex-direction:column!important;
+  }
+  .product-list > .product-card > img,
+  #messages .product-list > .product-card > img{
+    width:100%!important;
+    height:145px!important;
+    min-width:0!important;
+    max-width:100%!important;
+    min-height:145px!important;
+    max-height:145px!important;
+    flex:0 0 145px!important;
+  }
+}
+/* Reserve a slightly smaller clear area for the robot above chat */
+#messages{padding-top:125px!important}
+/* Keep the composer above the Android on-screen keyboard */
+:root{--visible-height:100vh;--visible-top:0px}
+.chat{
+  height:var(--visible-height,100vh)!important;
+}
+@media(max-width:767px){
+  .chat{
+    position:fixed!important;
+    top:var(--visible-top,0px)!important;
+    left:0!important;
+    right:0!important;
+    height:var(--visible-height,100vh)!important;
+    min-height:0!important;
+  }
+  #messages{min-height:0!important}
+  .actions,form{flex-shrink:0!important}
+  form{padding-bottom:max(10px,env(safe-area-inset-bottom))!important}
+}
+
 </style>
 </head>
 <body>
@@ -211,6 +292,24 @@ form button{border:1px solid #72f5ff;background:#087aa8cc;color:#fff;border-radi
  const STORE = "https://www.betna.shop";
  const messages = document.getElementById("messages");
  const input = document.getElementById("question");
+
+ const syncVisibleViewport = () => {
+   const viewport = window.visualViewport;
+   if (viewport) {
+     document.documentElement.style.setProperty("--visible-height", viewport.height + "px");
+     document.documentElement.style.setProperty("--visible-top", viewport.offsetTop + "px");
+   } else {
+     document.documentElement.style.setProperty("--visible-height", window.innerHeight + "px");
+     document.documentElement.style.setProperty("--visible-top", "0px");
+   }
+ };
+ syncVisibleViewport();
+ if (window.visualViewport) {
+   window.visualViewport.addEventListener("resize", syncVisibleViewport);
+   window.visualViewport.addEventListener("scroll", syncVisibleViewport);
+ }
+ window.addEventListener("orientationchange", syncVisibleViewport);
+
  let products = [], categories = [], loaded = false;
  const add = (text, who="bot") => {
    const el=document.createElement("div");el.className="msg "+who;el.textContent=text;messages.appendChild(el);messages.scrollTop=messages.scrollHeight;
