@@ -45,7 +45,7 @@ function normalize(value) {
 
 function extractBudget(text) {
   const q = normalize(text);
-  const match = q.match(/(?:في حدود|في رينج|لحد|حد اقصي|بحد اقصي|مايزيدش عن|ما يزيدش عن|مش اكتر من|متعديش|اقل من|ميزانيه|ميزانيتي|معايا)\s*(\d{2,6})/);
+  const match = q.match(/(?:في حدود|في رينج|لحد|حد اقصي|بحد اقصي|مايزيدش عن|ما يزيدش عن|ما تعديش عن|ماتعديش عن|ما تعديش|ماتعديش|مش اكتر من|متعديش|اقل من|ميزانيه|ميزانيتي|معايا)\s*(\d{2,6})/);
   return match ? Number(match[1]) : null;
 }
 
@@ -102,7 +102,7 @@ async function getProducts(env) {
       all.push(product);
       added++;
     }
-    if (added === 0) break;
+    if (added === 0 || batch.length < pageSize) break;
   }
   return all;
 }
@@ -263,8 +263,8 @@ async function storeReply(message, products, categories, env, messageHistory = [
     };
   }
 
-  const greeting = /(^| )(اهلا|اهلا وسهلا|السلام عليكم|صباح الخير|مساء الخير|ازيك|هاي|السلام|عليكم)( |$)/.test(q);
-  if (greeting && words.length === 0) {
+  const greeting = /(^| )(اهلا|اهلا وسهلا|السلام عليكم|صباح الخير|مساء الخير|ازيك|اخبارك ايه|عامل ايه|هاي|السلام|عليكم)( |$)/.test(q);
+  if (greeting && (words.length <= 3 || /^(ازيك|اخبارك ايه|ازيك اخبارك ايه|عامل ايه|السلام عليكم|صباح الخير|مساء الخير)$/.test(q))) {
     return { reply: "أهلاً بحضرتك في متجر بيتنا! أقدر أساعدك في المنتجات وأسعارها وتفاصيلها المتاحة على المتجر. تحب تدور على إيه؟", products: [] };
   }
 
