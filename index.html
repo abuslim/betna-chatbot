@@ -426,6 +426,29 @@ form button{border:1px solid #72f5ff;background:#087aa8cc;color:#fff;border-radi
   }
 }
 
+
+/* Beto thinking indicator */
+.thinking{
+  display:flex;align-items:center;gap:9px;
+  width:max-content;max-width:94%;
+  margin:10px 0 10px auto;padding:10px 13px;
+  border:1px solid #5cecff!important;border-radius:18px;
+  background:#062d46!important;color:#c8faff!important;
+  box-shadow:0 0 12px #27dfff55!important;
+  font-size:14px;font-weight:700;line-height:1.7;
+}
+.thinking-dots{display:inline-flex;gap:4px;align-items:center}
+.thinking-dots i{
+  display:block;width:5px;height:5px;border-radius:50%;
+  background:#65f4ff;animation:thinkingPulse 1s infinite ease-in-out;
+}
+.thinking-dots i:nth-child(2){animation-delay:.15s}
+.thinking-dots i:nth-child(3){animation-delay:.3s}
+@keyframes thinkingPulse{
+  0%,60%,100%{opacity:.3;transform:translateY(0)}
+  30%{opacity:1;transform:translateY(-4px)}
+}
+
 </style>
 </head>
 <body>
@@ -589,6 +612,17 @@ form button{border:1px solid #72f5ff;background:#087aa8cc;color:#fff;border-radi
  const history=[];
  async function askAI(q){
    if(!loaded){add("بيانات المتجر لسه بتتحمّل. استنى لحظة وجرب تاني.");return;}
+   const thinking=document.createElement("div");
+   thinking.className="thinking";
+   thinking.setAttribute("role","status");
+   thinking.setAttribute("aria-live","polite");
+   thinking.innerHTML='<span class="thinking-text">ثواني بس، بيتو بيفكر في طلبك</span><span class="thinking-dots" aria-hidden="true"><i></i><i></i><i></i></span>';
+   messages.appendChild(thinking);
+   messages.scrollTop=messages.scrollHeight;
+   const thinkingTimer=setTimeout(()=>{
+     const label=thinking.querySelector(".thinking-text");
+     if(label)label.textContent="لسه براجعلك المعلومة، لحظات معايا ❤️";
+   },7000);
    try{
      const response=await fetch(API+"/api/chat",{
        method:"POST",
@@ -604,7 +638,10 @@ form button{border:1px solid #72f5ff;background:#087aa8cc;color:#fff;border-radi
      if(Array.isArray(data.products))renderAIProducts(data.products,data.mode);
    }catch(e){
      add("تعذر رد المساعد: "+(e&&e.message?e.message:"خطأ غير معروف")+"\nابعتلي نص الرسالة دي عشان أحدد السبب.");
-   }finally{}
+   }finally{
+     clearTimeout(thinkingTimer);
+     thinking.remove();
+   }
  }
  function answer(q){
    if(!loaded){add("بيانات المتجر لسه بتتحمّل. استنى لحظة وجرب تاني.");return;}
