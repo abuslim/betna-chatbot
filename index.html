@@ -15,7 +15,7 @@ header,.status,#status{display:none!important}
 .status{font-size:11px;font-weight:normal;color:#9cefff}
 .msg,.actions button{background:#062d46!important;border:1px solid #5cecff!important;color:#c8faff!important;box-shadow:0 0 12px #27dfff55!important}
 #messages{flex:1;overflow:auto;padding:145px 12px 12px;background:transparent!important;scrollbar-color:#35dfff66 transparent}
-.msg{display:block;box-sizing:border-box;width:fit-content;min-width:min(180px,72%);max-width:94%;padding:10px 14px;border-radius:18px;margin:10px 0;font-size:15px;font-weight:700;line-height:1.8;white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal;backdrop-filter:none}
+.msg{max-width:94%;padding:10px 12px;border-radius:18px;margin:10px 0;font-size:15px;font-weight:700;line-height:1.8;white-space:pre-wrap;overflow-wrap:anywhere;backdrop-filter:none}
 .bot{margin-left:auto}
 .user{margin-right:auto;}
 .actions{display:flex;gap:7px;flex-wrap:wrap;padding:10px;border-top:1px solid #51eaff55;background:#031b2c44}
@@ -367,50 +367,65 @@ form button{border:1px solid #72f5ff;background:#087aa8cc;color:#fff;border-radi
 .actions button,form button{text-align:center!important}
 
 
-/* Canonical responsive chat layout: one source of truth */
-:root{--visible-height:100vh;--visible-top:0px}
+/* Keep the scrollable conversation below the robot's feet */
+#messages{
+  flex:1 1 0!important;
+  min-height:0!important;
+  margin-top:215px!important;
+  padding:12px 12px 12px!important;
+}
+@media(max-width:600px){
+  #messages{
+    margin-top:180px!important;
+  }
+}
+
+/* Scroll viewport physically starts below the robot and ends above the composer */
 .chat{
- position:fixed!important;
- top:var(--visible-top,0px)!important;
- left:0!important;right:0!important;
- width:100%!important;
- height:var(--visible-height,100vh)!important;
- min-height:0!important;margin:0!important;
- overflow:hidden!important;
+  position:relative!important;
+  overflow:hidden!important;
 }
 #messages{
- position:absolute!important;
- top:146px!important;left:0!important;right:0!important;
- bottom:116px!important;
- width:100%!important;height:auto!important;
- min-height:0!important;max-height:none!important;
- margin:0!important;padding:12px!important;
- overflow-x:hidden!important;overflow-y:auto!important;
- overscroll-behavior:contain!important;
- scroll-behavior:auto!important;
+  position:absolute!important;
+  top:146px!important;
+  right:0!important;
+  left:0!important;
+  bottom:116px!important;
+  width:100%!important;
+  height:auto!important;
+  min-height:0!important;
+  max-height:none!important;
+  margin:0!important;
+  padding:12px 12px 12px!important;
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+  overscroll-behavior:contain!important;
+  scroll-behavior:auto!important;
 }
 .actions{
- position:absolute!important;left:0!important;right:0!important;
- bottom:58px!important;min-height:58px!important;
- max-height:58px!important;overflow-y:auto!important;
- z-index:2!important;flex-shrink:0!important;
+  position:absolute!important;
+  left:0!important;
+  right:0!important;
+  bottom:58px!important;
+  min-height:58px!important;
+  z-index:2!important;
 }
 .chat form{
- position:absolute!important;left:0!important;right:0!important;
- bottom:0!important;width:100%!important;
- min-height:58px!important;box-sizing:border-box!important;
- z-index:3!important;flex-shrink:0!important;
- padding-bottom:max(10px,env(safe-area-inset-bottom))!important;
+  position:absolute!important;
+  left:0!important;
+  right:0!important;
+  bottom:0!important;
+  width:100%!important;
+  min-height:58px!important;
+  z-index:3!important;
 }
-@media(max-width:767px){
- .chat{height:var(--visible-height,100dvh)!important}
- #messages{
-  top:117px!important;
-  bottom:calc(116px + env(safe-area-inset-bottom))!important;
- }
- .actions{bottom:calc(58px + env(safe-area-inset-bottom))!important}
- .chat form{min-height:calc(58px + env(safe-area-inset-bottom))!important}
+@media(max-width:600px){
+  #messages{
+    top:117px!important;
+    bottom:116px!important;
+  }
 }
+
 
 /* Beto thinking indicator */
 .thinking{
@@ -456,33 +471,22 @@ window.__betnaTurnstileToken=function(){return new Promise(function(resolve){try
  const messages = document.getElementById("messages");
  const input = document.getElementById("question");
 
- let parentViewportHeight = 0;
- const applyVisibleViewport = () => {
+ const syncVisibleViewport = () => {
    const viewport = window.visualViewport;
-   const ownHeight = viewport ? viewport.height : window.innerHeight;
-   const height = parentViewportHeight > 0
-     ? Math.min(parentViewportHeight, ownHeight || parentViewportHeight)
-     : ownHeight;
-   const top = viewport ? viewport.offsetTop : 0;
-   document.documentElement.style.setProperty("--visible-height", Math.max(180,height) + "px");
-   document.documentElement.style.setProperty("--visible-top", top + "px");
- };
- window.addEventListener("message", event => {
-   if (event.source !== window.parent) return;
-   if (!event.data || event.data.type !== "betna-parent-viewport") return;
-   const height = Number(event.data.height);
-   if (Number.isFinite(height) && height > 0) {
-     parentViewportHeight = height;
-     applyVisibleViewport();
+   if (viewport) {
+     document.documentElement.style.setProperty("--visible-height", viewport.height + "px");
+     document.documentElement.style.setProperty("--visible-top", viewport.offsetTop + "px");
+   } else {
+     document.documentElement.style.setProperty("--visible-height", window.innerHeight + "px");
+     document.documentElement.style.setProperty("--visible-top", "0px");
    }
- });
- applyVisibleViewport();
+ };
+ syncVisibleViewport();
  if (window.visualViewport) {
-   window.visualViewport.addEventListener("resize", applyVisibleViewport);
-   window.visualViewport.addEventListener("scroll", applyVisibleViewport);
+   window.visualViewport.addEventListener("resize", syncVisibleViewport);
+   window.visualViewport.addEventListener("scroll", syncVisibleViewport);
  }
- window.addEventListener("resize", applyVisibleViewport);
- window.addEventListener("orientationchange", applyVisibleViewport);
+ window.addEventListener("orientationchange", syncVisibleViewport);
 
  let products = [], categories = [], loaded = false;
  const add = (text, who="bot") => {
