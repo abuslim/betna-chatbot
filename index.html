@@ -17,9 +17,9 @@ body{font-family:Arial,sans-serif;direction:rtl;background:transparent!important
 }
 .chat::after{
  content:"";position:absolute;left:0;right:0;top:146px;bottom:0;z-index:0;pointer-events:none;
- background:linear-gradient(180deg,rgba(7,34,52,.66) 0px,rgba(4,22,36,.80) 100%);
- -webkit-backdrop-filter:blur(14px) saturate(140%);
- backdrop-filter:blur(14px) saturate(140%);
+ background:linear-gradient(180deg,rgba(6,32,50,.52) 0px,rgba(3,18,30,.68) 100%);
+ -webkit-backdrop-filter:blur(10px) saturate(150%);
+ backdrop-filter:blur(10px) saturate(150%);
 }
 @supports (height: 100dvh){ .chat{height:var(--visible-height,100dvh)} }
 header,.status,#status{display:none!important}
@@ -47,7 +47,7 @@ header,.status,#status{display:none!important}
 .actions{
  display:flex;flex:0 0 auto;justify-content:center;align-items:center;
  flex-wrap:wrap;gap:7px;padding:9px 10px;position:relative;z-index:1;
- border-top:1px solid #51eaff55;background:rgba(5,26,40,.55);
+ border-top:1px solid #51eaff55;background:rgba(5,26,40,.42);
 }
 .actions button{
  border-radius:18px;padding:9px 13px;font-size:12px;text-align:center;
@@ -55,7 +55,7 @@ header,.status,#status{display:none!important}
 #form{
  display:flex;flex:0 0 auto;gap:8px;width:100%;min-width:0;
  padding:9px 10px max(9px,env(safe-area-inset-bottom));position:relative;z-index:1;
- border-top:1px solid #51eaff55;background:rgba(5,26,40,.55);
+ border-top:1px solid #51eaff55;background:rgba(5,26,40,.42);
 }
 #form input{
  display:block;min-width:0;flex:1 1 auto;width:0;
@@ -364,4 +364,4 @@ window.__betnaTurnstileToken=function(){return new Promise(function(resolve){try
 </body>
 </html>
 
-<!-- betna-geom-v4 glass -->
+<!-- betna-geom-v5 glass -->
