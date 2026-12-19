@@ -16,7 +16,7 @@ body{font-family:Arial,sans-serif;direction:rtl;background:transparent!important
  display:flex;flex-direction:column;
 }
 .chat::after{
- content:"";position:absolute;left:0;right:0;top:146px;bottom:0;z-index:0;pointer-events:none;
+ content:"";position:absolute;left:0;right:0;top:var(--avatar-bottom,146px);bottom:0;z-index:0;pointer-events:none;
  background:linear-gradient(180deg,rgba(6,32,50,.52) 0px,rgba(3,18,30,.68) 100%);
  -webkit-backdrop-filter:blur(10px) saturate(150%);
  backdrop-filter:blur(10px) saturate(150%);
@@ -25,7 +25,7 @@ body{font-family:Arial,sans-serif;direction:rtl;background:transparent!important
 header,.status,#status{display:none!important}
 #messages{
  position:relative;z-index:1;display:block;flex:1 1 0;min-height:0;
- width:100%;margin:0;padding:150px 12px 12px!important;
+ width:100%;margin:0;padding:calc(var(--avatar-bottom,144px) + 8px) 12px 12px!important;
  overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;
  -webkit-overflow-scrolling:touch;scrollbar-color:#35dfff66 transparent;
  background:transparent!important;scroll-behavior:auto;
@@ -141,7 +141,7 @@ header,.status,#status{display:none!important}
 .thinking-dots i:nth-child(3){animation-delay:.3s}
 @keyframes thinkingPulse{0%,60%,100%{opacity:.3;transform:translateY(0)}30%{opacity:1;transform:translateY(-4px)}}
 @media(max-width:600px){
- #messages{padding:150px 10px 10px!important}
+ #messages{padding:calc(var(--avatar-bottom,144px) + 8px) 10px 10px!important}
  .product-list{grid-template-columns:minmax(0,280px)}
  .product-card{max-width:280px}
  .category-card img{height:100px}
@@ -166,6 +166,12 @@ header,.status,#status{display:none!important}
 <script>
 window.__betnaTurnstileToken=function(){return new Promise(function(resolve){try{if(!window.turnstile)return resolve("");var box=document.getElementById("__betna_ts");if(!box){box=document.createElement("div");box.id="__betna_ts";box.style.display="none";document.body.appendChild(box);}var done=false;var id=turnstile.render("#__betna_ts",{sitekey:"0x4AAAAAAG2xhqHllYkVaecH",size:"invisible",callback:function(t){if(!done){done=true;resolve(t);}}});turnstile.execute(id).then(function(t){if(!done&&t){done=true;resolve(t);}}).catch(function(){if(!done){done=true;resolve("");}});setTimeout(function(){if(!done){done=true;resolve("");}},8000);}catch(e){resolve("");}});};
 
+window.addEventListener("message",function(e){
+  var d=e.data;
+  if(!d||d.type!=="betna-avatar-bottom")return;
+  var px=Math.round(Number(d.px)||0);
+  if(px>40&&px<600){document.documentElement.style.setProperty("--avatar-bottom",px+"px");}
+});
 (() => {
  const API = "https://plain-thunder-1394.abuslim68.workers.dev";
  const STORE = "https://www.betna.shop";
@@ -364,4 +370,4 @@ window.__betnaTurnstileToken=function(){return new Promise(function(resolve){try
 </body>
 </html>
 
-<!-- betna-geom-v5 glass -->
+<!-- betna-geom-v6 feet -->
