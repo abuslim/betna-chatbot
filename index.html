@@ -204,8 +204,10 @@ window.addEventListener("message",function(e){
    while((m=re.exec(text))){
      if(m.index>last) el.appendChild(document.createTextNode(text.slice(last,m.index)));
      const a=document.createElement("a");
-     a.href=m[0];a.textContent=m[0];a.target="_blank";a.rel="noopener";
-     a.style.color="#7ef0ff";a.style.textDecoration="underline";a.style.wordBreak="break-all";
+     const url=m[0];
+     const label=/refund-policy/.test(url)?"صفحة سياسة الاستبدال والاسترجاع":(/shipping-policy/.test(url)?"صفحة سياسة الشحن":url.replace(/^https?:\/\//,""));
+     a.href=url;a.textContent=label;a.target="_blank";a.rel="noopener";
+     a.style.color="#7ef0ff";a.style.textDecoration="underline";a.style.wordBreak="normal";
      el.appendChild(a);
      last=m.index+m[0].length;
    }
@@ -385,4 +387,4 @@ window.addEventListener("message",function(e){
 </body>
 </html>
 
-<!-- betna-geom-v7 linkify -->
+<!-- betna-geom-v8 link-label -->
