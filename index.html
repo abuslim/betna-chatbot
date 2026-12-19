@@ -450,6 +450,7 @@ form button{border:1px solid #72f5ff;background:#087aa8cc;color:#fff;border-radi
 }
 
 </style>
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
 </head>
 <body>
 <section class="chat">
@@ -462,6 +463,8 @@ form button{border:1px solid #72f5ff;background:#087aa8cc;color:#fff;border-radi
 <form id="form"><input id="question" placeholder="اكتب اسم منتج أو قسم..." autocomplete="off"><button>إرسال</button></form>
 </section>
 <script>
+window.__betnaTurnstileToken=function(){return new Promise(function(resolve){try{if(!window.turnstile)return resolve("");var box=document.getElementById("__betna_ts");if(!box){box=document.createElement("div");box.id="__betna_ts";box.style.display="none";document.body.appendChild(box);}var done=false;var id=turnstile.render("#__betna_ts",{sitekey:"0x4AAAAAAG2xhqHllYkVaecH",size:"invisible",callback:function(t){if(!done){done=true;resolve(t);}}});turnstile.execute(id).then(function(t){if(!done&&t){done=true;resolve(t);}}).catch(function(){if(!done){done=true;resolve("");}});setTimeout(function(){if(!done){done=true;resolve("");}},8000);}catch(e){resolve("");}});};
+
 (() => {
  const API = "https://plain-thunder-1394.abuslim68.workers.dev";
  const STORE = "https://www.betna.shop";
@@ -627,7 +630,7 @@ form button{border:1px solid #72f5ff;background:#087aa8cc;color:#fff;border-radi
      const response=await fetch(API+"/api/chat",{
        method:"POST",
        headers:{"Content-Type":"text/plain;charset=UTF-8"},
-       body:JSON.stringify({message:q,history:history.slice(-6)})
+       body:JSON.stringify({message:q,history:history.slice(-6),turnstileToken:await window.__betnaTurnstileToken()})
      });
      const data=await response.json().catch(()=>({}));
      if(!response.ok)throw Error("HTTP "+response.status+" — "+(data.detail||data.error||"تعذر الاتصال بالمساعد"));
