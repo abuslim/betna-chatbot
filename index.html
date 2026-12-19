@@ -451,9 +451,674 @@ form button{border:1px solid #72f5ff;background:#087aa8cc;color:#fff;border-radi
 
 </style>
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
+
+<style id="betna-layout-fix">
+html,body{height:100%!important;overflow:hidden!important;background:transparent!important;padding:0!important;margin:0!important}
+.chat{
+  position:fixed!important;left:10px!important;right:10px!important;
+  top:156px!important;bottom:74px!important;height:auto!important;width:auto!important;
+  max-width:none!important;margin:0!important;border-radius:18px!important;
+  background:rgba(4,24,36,.94)!important;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  border:1px solid #3fd8ff55!important;box-shadow:0 12px 40px #000a!important;
+  display:flex!important;flex-direction:column!important;overflow:hidden!important;
+}
+#messages{
+  position:static!important;flex:1 1 auto!important;min-height:0!important;
+  overflow-y:auto!important;-webkit-overflow-scrolling:touch;
+  padding:12px!important;margin:0!important;background:transparent!important;
+}
+.actions{
+  position:static!important;flex:0 0 auto!important;display:flex!important;gap:7px!important;flex-wrap:wrap!important;
+  padding:8px 10px!important;border-top:1px solid #51eaff33!important;background:transparent!important;
+}
+.chat form{
+  position:static!important;flex:0 0 auto!important;display:flex!important;gap:8px!important;
+  padding:8px 10px!important;padding-bottom:calc(8px + env(safe-area-inset-bottom,0px))!important;
+  border-top:1px solid #51eaff33!important;background:transparent!important;
+}
+.betna-head{
+  flex:0 0 auto!important;display:flex!important;align-items:center!important;gap:8px!important;
+  padding:12px 56px 12px 14px!important;border-bottom:1px solid #51eaff33!important;
+  color:#eafcff!important;font-weight:900!important;font-size:15px!important;
+}
+</style>
 </head>
 <body>
 <section class="chat">
+<div class="betna-head"><span>مساعد بيتنا</span></div>
+
+<div id="messages" aria-live="polite"></div>
+<div class="actions">
+<button type="button" data-action="products">عرض المنتجات</button>
+<button type="button" data-action="categories">عرض الأقسام</button>
+</div>
+<form id="form"><input id="question" placeholder="اكتب اسم منتج أو قسم..." autocomplete="off"><button>إرسال</button></form>
+</section>
+<script>
+window.__betnaTurnstileToken=function(){return new Promise(function(resolve){try{if(!window.turnstile)return resolve("");var box=document.getElementById("__betna_ts");if(!box){box=document.createElement("div");box.id="__betna_ts";box.style.display="none";document.body.appendChild(box);}var done=false;var id=turnstile.render("#__betna_ts",{sitekey:"0x4AAAAAAG2xhqHllYkVaecH",size:"invisible",callback:function(t){if(!done){done=true;resolve(t);}}});turnstile.execute(id).then(function(t){if(!done&&t){done=true;resolve(t);}}).catch(function(){if(!done){done=true;resolve("");}});setTimeout(function(){if(!done){done=true;resolve("");}},8000);}catch(e){resolve("");}});};
+
+(() => {
+ const API = "https://plain-thunder-1394.abuslim68.workers.dev";
+ const STORE = "https://www.betna.shop";
+ const messages = document.getElementById("messages");
+ const input = document.getElementById("question");
+
+ const syncVisibleViewport = () => {
+   const viewport = window.visualViewport;
+   if (viewport) {
+     document.documentElement.style.setProperty("--visible-height", viewport.height + "px");
+     document.documentElement.style.setProperty("--visible-top", viewport.offsetTop + "px");
+   } else {
+     document.documentElement.style.setProperty("--visible-height", window.innerHeight + "px");
+     document.documentElement.style.setProperty("--visible-top", "0px");
+   }
+ };
+ syncVisibleViewport();
+ if (window.visualViewport) {
+   window.visualViewport.addEventListener("resize", syncVisibleViewport);
+   window.visualViewport.addEventListener("scroll", syncVisibleViewport);
+ }
+ window.addEventListener("orientationchange", syncVisibleViewport);
+
+ let products = [], categories = [], loaded = false;
+ const add = (text, who="bot") => {
+   const el=document.createElement("div");el.className="msg "+who;el.textContent=text;messages.appendChild(el);messages.scrollTop=messages.scrollHeight;
+ };
+ const heading = text => {const h=document.createElement("div");h.className="section-title";h.textContent=text;messages.appendChild(h);return h;};
+ const normalize = s => String(s||"").toLowerCase().replace(/[أإآ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي").replace(/[ًٌٍَُِّْـ]/g,"").trim();
+ async function loadCatalog(){
+   try{
+     const [pr,cr]=await Promise.all([
+       fetch(API+"/api/products").then(r=>{if(!r.ok)throw Error("products "+r.status);return r.json()}),
+       fetch(API+"/api/categories").then(r=>{if(!r.ok)throw Error("categories "+r.status);return r.json()})
+     ]);
+     products=Array.isArray(pr)?pr:(pr.data||pr.products||[]);
+     categories=Array.isArray(cr)?cr:(cr.data||cr.categories||[]);
+     products=products.filter(p=>p && p.hidden!==true);
+     categories=categories.filter(c=>c && c.hidden!==true);
+     loaded=true;
+     add("أهلاً بيك في بيتنا 👋\nاختار عرض المنتجات أو الأقسام، أو اكتب اسم الحاجة اللي بتدور عليها.");
+   }catch(e){add("حصلت مشكلة في تحميل بيانات المتجر. السبب: "+(e&&e.message?e.message:"خطأ غير معروف"));}
+ }
+ function productUrl(p){return p.slug?STORE+"/products/"+encodeURIComponent(p.slug):"";}
+ function categoryUrl(c){return c.slug?STORE+"/collections/"+encodeURIComponent(c.slug):"";}
+ function renderCategories(){
+   const list=categories.filter(c=>c.name);
+   if(!list.length){add("الأقسام مش متاحة حاليًا.");return;}
+   heading("أقسام متجر بيتنا");
+   const grid=document.createElement("div");grid.className="category-grid";
+   list.forEach(c=>{
+     const a=document.createElement("a");a.className="category-card";a.href=categoryUrl(c)||STORE;a.target="_blank";a.rel="noopener";
+     const img=document.createElement("img");img.src=c.thumb||"";img.alt=c.name;img.loading="lazy";
+     img.onerror=()=>{img.style.display="none";};
+     const name=document.createElement("span");name.textContent=c.name;
+     a.append(img,name);grid.appendChild(a);
+   });
+   messages.appendChild(grid);messages.scrollTop=messages.scrollHeight;
+ }
+ function renderBatches(grid,list,makeCard,batchSize=20){
+   let offset=0,button=null;
+   const showNext=()=>{
+     const start=offset;
+     const end=Math.min(offset+batchSize,list.length);
+     const previousLastCard=start>0?grid.lastElementChild:null;
+     let firstNewCard=null;
+     for(let i=start;i<end;i++){
+       const card=makeCard(list[i]);
+       if(!firstNewCard)firstNewCard=card;
+       grid.appendChild(card);
+     }
+     offset=end;
+     if(offset<list.length){
+       if(!button){
+         button=document.createElement("button");button.type="button";button.className="load-more";
+         button.addEventListener("click",showNext);grid.after(button);
+       }
+       button.textContent="تحميل المزيد";
+     }else if(button){button.remove();button=null;}
+     if(start>0&&previousLastCard){
+       const previousRowStart=previousLastCard.previousElementSibling||previousLastCard;
+       messages.scrollTop += previousRowStart.getBoundingClientRect().top-messages.getBoundingClientRect().top-12;
+     }
+   };
+   showNext();
+ }
+ function renderProducts(list,title="منتجات بيتنا"){
+   const found=list.filter(p=>p.name);
+   if(!found.length){add("ملقتش منتجات مطابقة. جرّب تكتب اسم المنتج بشكل أقصر.");return;}
+   const titleElement=heading(title);
+   const grid=document.createElement("div");grid.className="product-list";
+   messages.appendChild(grid);
+   renderBatches(grid,found,p=>{
+     const card=document.createElement("article");card.className="product-card";
+     const img=document.createElement("img");img.src=p.thumb||"";img.alt=p.name;img.loading="lazy";
+     img.onerror=()=>{const x=document.createElement("div");x.className="empty-image";x.textContent="الصورة غير متاحة";img.replaceWith(x);};
+     card.appendChild(img);
+     const info=document.createElement("div");info.className="product-info";
+     const name=document.createElement("div");name.className="product-name";name.textContent=p.name;
+     const price=document.createElement("div");price.className="product-price";
+     const val=p.sale_price!=null&&Number(p.sale_price)>0?p.sale_price:p.price;
+     price.textContent=val!=null?Number(val).toLocaleString("ar-EG")+" جنيه":"السعر غير متاح";
+     info.append(name,price);
+     const href=productUrl(p);
+     if(href){const a=document.createElement("a");a.className="product-link";a.href=href;a.target="_blank";a.rel="noopener";a.textContent="عرض المنتج والطلب";info.appendChild(a);}
+     card.appendChild(info);return card;
+   },20);
+   messages.scrollTop += titleElement.getBoundingClientRect().top-messages.getBoundingClientRect().top-12;
+ }
+
+ function renderComparison(rows){
+   if(!rows.length)return;
+   heading("مقارنة المواصفات المسجلة في المتجر");
+   const wrap=document.createElement("div");wrap.className="comparison-wrap";
+   const table=document.createElement("table");table.className="comparison-table";
+   const head=document.createElement("tr");
+   ["وجه المقارنة","المنتج الأول","المنتج الثاني"].forEach(label=>{const th=document.createElement("th");th.textContent=label;head.appendChild(th);});
+   const thead=document.createElement("thead");thead.appendChild(head);table.appendChild(thead);
+   const tbody=document.createElement("tbody");
+   rows.forEach(row=>{
+     const tr=document.createElement("tr");
+     [row.label,row.first||"غير مسجل في المتجر",row.second||"غير مسجل في المتجر"].forEach(value=>{const td=document.createElement("td");td.textContent=value;tr.appendChild(td);});
+     tbody.appendChild(tr);
+   });
+   table.appendChild(tbody);wrap.appendChild(table);messages.appendChild(wrap);
+ }
+ function renderAIProducts(list, mode){
+   if(!Array.isArray(list)||!list.length)return;
+   const titleElement=heading(mode==="comparison" ? "المنتجان محل المقارنة — كل منتج في كارت مستقل" : "المنتجات المطابقة لطلبك");
+   const grid=document.createElement("div");grid.className="product-list";
+   messages.appendChild(grid);
+   renderBatches(grid,list,p=>{
+     const card=document.createElement("article");card.className="product-card";
+     const img=document.createElement("img");img.src=p.image||"";img.alt=p.name||"";img.loading="lazy";
+     img.onerror=()=>{const x=document.createElement("div");x.className="empty-image";x.textContent="الصورة غير متاحة";img.replaceWith(x);};
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>بيتـنا</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:transparent!important;color:#eafcff;min-height:100vh;padding:0;display:block;text-shadow:0 0 9px #36dfff66}
+
+.chat{width:100%;max-width:none;height:100vh;min-height:0;margin:0;background:transparent!important;border:0;border-radius:0;overflow:hidden;box-shadow:none;display:flex;flex-direction:column}
+
+@media(max-width:480px){.chat{height:100vh;min-height:0}}
+header,.status,#status{display:none!important}
+.status{font-size:11px;font-weight:normal;color:#9cefff}
+.msg,.actions button{background:#062d46!important;border:1px solid #5cecff!important;color:#c8faff!important;box-shadow:0 0 12px #27dfff55!important}
+#messages{flex:1;overflow:auto;padding:145px 12px 12px;background:transparent!important;scrollbar-color:#35dfff66 transparent}
+.msg{max-width:94%;padding:10px 12px;border-radius:18px;margin:10px 0;font-size:15px;font-weight:700;line-height:1.8;white-space:pre-wrap;overflow-wrap:anywhere;backdrop-filter:none}
+.bot{margin-left:auto}
+.user{margin-right:auto;}
+.actions{display:flex;gap:7px;flex-wrap:wrap;padding:10px;border-top:1px solid #51eaff55;background:#031b2c44}
+.actions button{border-radius:18px;padding:9px 13px;font-size:12px}
+form{display:flex;gap:8px;padding:10px;border-top:1px solid #51eaff55;background:#031b2c55}
+input{min-width:0;flex:1;border:1px solid #5cecffaa;border-radius:18px;padding:11px;font-size:14px;background:#031d32bb;color:#efffff;outline:none;box-shadow:0 0 12px #27dfff33}
+input::placeholder{color:#a4eaf4}
+form button{border:1px solid #72f5ff;background:#087aa8cc;color:#fff;border-radius:18px;padding:0 16px;box-shadow:0 0 15px #20dfff77}
+.section-title{font-size:16px;font-weight:bold;margin:14px 2px 8px;color:#65f4ff;text-shadow:0 0 4px #00dfff,0 0 12px #00cfff,0 0 22px #008cff}
+.category-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:8px 0 14px}
+.category-card{display:flex;flex-direction:column;overflow:hidden;background:#05263b99;border:1px solid #4ce8ff88;border-radius:13px;text-decoration:none;color:#eaffff;box-shadow:0 0 12px #20dfff33}
+.category-card img{width:100%;height:112px;object-fit:cover;background:#06283b88}
+.category-card span{padding:9px 7px;text-align:center;font-weight:bold;font-size:13px}
+.product-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:8px 0 14px}
+.product-card{min-width:0;overflow:hidden;background:#fff;border:1px solid #d5dde5;border-radius:13px;display:flex;flex-direction:column;color:#17212b!important;text-shadow:none!important}
+.product-card *{text-shadow:none!important}
+.product-card img{width:100%;height:145px;object-fit:contain;background:#fff;padding:5px}
+.product-info{padding:9px;display:flex;flex-direction:column;align-items:flex-start;flex:1;background:#fff;color:#17212b!important}
+.product-name{color:#17212b!important;font-weight:800;font-size:14px;line-height:1.6;margin-bottom:7px;overflow-wrap:anywhere}
+.product-price{font-weight:800;color:#006b86!important;margin:0 0 9px;font-size:15px}
+#messages .product-list .product-card,
+#messages .product-list .product-card .product-info{background:#ffffff!important;color:#111111!important;text-shadow:none!important}
+#messages .product-list .product-card .product-name,
+#messages .product-list .product-card .product-name *{display:block!important;color:#111111!important;-webkit-text-fill-color:#111111!important;font-weight:900!important;font-size:15px!important;line-height:1.65!important;opacity:1!important;text-shadow:none!important}
+#messages .product-list .product-card .product-price{display:block!important;width:100%!important;background:#e8f1f5!important;color:#111111!important;-webkit-text-fill-color:#111111!important;font-weight:900!important;font-size:16px!important;padding:8px!important;border-radius:8px!important;opacity:1!important;text-shadow:none!important}
+.product-link{display:block;margin-top:auto;background:#087aa8cc;color:#fff;text-decoration:none;border:1px solid #72f5ff;box-shadow:0 0 12px #20dfff55;border-radius:18px;padding:8px 12px;font-size:12px;text-align:center;width:100%}
+.load-more{display:block;margin:10px auto 16px;border:1px solid #087aa8;background:#fff;color:#07506b!important;text-shadow:none!important;border-radius:20px;padding:10px 18px;font-size:13px;font-weight:bold}
+.comparison-wrap{overflow-x:auto;margin:10px 0 14px;border:1px solid #4ce8ff88;border-radius:12px;background:#05263b99}
+.comparison-table{width:100%;border-collapse:collapse;font-size:12px;line-height:1.6}
+.comparison-table th,.comparison-table td{padding:10px 8px;border-bottom:1px solid #4ce8ff44;text-align:right;vertical-align:top;min-width:95px;white-space:pre-line}
+.comparison-table th{background:#06283b88;font-weight:bold}
+.comparison-table tr:last-child td{border-bottom:0}
+.comparison-table td:first-child{font-weight:bold;min-width:72px;color:#baf7ff}
+
+.empty-image{height:145px;display:grid;place-items:center;background:#06283b88;color:#777;font-size:12px}
+@media(max-width:360px){.product-list{grid-template-columns:1fr}.product-card{flex-direction:row}.product-card img,.empty-image{width:110px;height:110px;flex:none}}
+/* Keep product cards aligned in equal-height rows */
+.product-list{
+  grid-auto-rows:1fr!important;
+  align-items:stretch!important;
+}
+.product-list .product-card,
+#messages .product-list .product-card{
+  height:100%!important;
+  min-height:100%!important;
+  align-self:stretch!important;
+}
+.product-list .product-card img,
+#messages .product-list .product-card img{
+  height:145px!important;
+  min-height:145px!important;
+  flex:none!important;
+}
+.product-list .product-info,
+#messages .product-list .product-info{
+  flex:1 1 auto!important;
+  min-height:150px!important;
+  display:flex!important;
+  flex-direction:column!important;
+}
+.product-list .product-name,
+#messages .product-list .product-name{
+  min-height:3.3em!important;
+  max-height:3.3em!important;
+  overflow:hidden!important;
+  display:-webkit-box!important;
+  -webkit-box-orient:vertical!important;
+  -webkit-line-clamp:2!important;
+}
+.product-list .product-price,
+#messages .product-list .product-price{
+  margin-top:auto!important;
+}
+
+/* Strict equal-height product rows */
+.product-list,
+#messages .product-list{
+  display:grid!important;
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  grid-auto-rows:320px!important;
+  align-items:stretch!important;
+}
+.product-list > .product-card,
+#messages .product-list > .product-card{
+  box-sizing:border-box!important;
+  width:100%!important;
+  height:320px!important;
+  min-height:320px!important;
+  max-height:320px!important;
+  align-self:stretch!important;
+  display:flex!important;
+  flex-direction:column!important;
+  overflow:hidden!important;
+}
+.product-list > .product-card > img,
+#messages .product-list > .product-card > img{
+  display:block!important;
+  width:100%!important;
+  height:145px!important;
+  min-height:145px!important;
+  max-height:145px!important;
+  flex:0 0 145px!important;
+  object-fit:contain!important;
+}
+.product-list > .product-card > .product-info,
+#messages .product-list > .product-card > .product-info{
+  box-sizing:border-box!important;
+  width:100%!important;
+  height:173px!important;
+  min-height:173px!important;
+  max-height:173px!important;
+  flex:0 0 173px!important;
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:stretch!important;
+  overflow:hidden!important;
+  padding:8px!important;
+}
+.product-list .product-name,
+#messages .product-list .product-name{
+  box-sizing:border-box!important;
+  height:48px!important;
+  min-height:48px!important;
+  max-height:48px!important;
+  overflow:hidden!important;
+  display:-webkit-box!important;
+  -webkit-box-orient:vertical!important;
+  -webkit-line-clamp:2!important;
+}
+.product-list .product-price,
+#messages .product-list .product-price{
+  box-sizing:border-box!important;
+  min-height:36px!important;
+  height:36px!important;
+  flex:0 0 36px!important;
+  margin:4px 0!important;
+}
+.product-list .product-link,
+#messages .product-list .product-link{
+  box-sizing:border-box!important;
+  min-height:34px!important;
+  height:34px!important;
+  flex:0 0 34px!important;
+  margin-top:auto!important;
+}
+@media(max-width:360px){
+  .product-list,#messages .product-list{
+    grid-template-columns:1fr!important;
+    grid-auto-rows:150px!important;
+  }
+  .product-list > .product-card,
+  #messages .product-list > .product-card{
+    height:150px!important;
+    min-height:150px!important;
+    max-height:150px!important;
+    flex-direction:row!important;
+  }
+  .product-list > .product-card > img,
+  #messages .product-list > .product-card > img{
+    width:110px!important;
+    height:110px!important;
+    min-width:110px!important;
+    max-width:110px!important;
+    min-height:110px!important;
+    max-height:110px!important;
+    flex:0 0 110px!important;
+  }
+  .product-list > .product-card > .product-info,
+  #messages .product-list > .product-card > .product-info{
+    width:auto!important;
+    height:100%!important;
+    min-height:0!important;
+    max-height:none!important;
+    flex:1 1 auto!important;
+  }
+}
+
+/* Single centered product card per row */
+.product-list,
+#messages .product-list{
+  display:grid!important;
+  grid-template-columns:minmax(0,340px)!important;
+  justify-content:center!important;
+  justify-items:stretch!important;
+  grid-auto-rows:320px!important;
+  gap:14px!important;
+}
+.product-list > .product-card,
+#messages .product-list > .product-card{
+  width:100%!important;
+  max-width:340px!important;
+  height:320px!important;
+  min-height:320px!important;
+  max-height:320px!important;
+  margin:0 auto!important;
+  flex-direction:column!important;
+}
+.product-list > .product-card > img,
+#messages .product-list > .product-card > img{
+  width:100%!important;
+  height:145px!important;
+  min-width:0!important;
+  max-width:100%!important;
+  min-height:145px!important;
+  max-height:145px!important;
+  flex:0 0 145px!important;
+}
+.product-list > .product-card > .empty-image,
+#messages .product-list > .product-card > .empty-image{
+  width:100%!important;
+  height:145px!important;
+  min-height:145px!important;
+  flex:0 0 145px!important;
+}
+@media(max-width:360px){
+  .product-list,#messages .product-list{
+    grid-template-columns:minmax(0,1fr)!important;
+    grid-auto-rows:320px!important;
+  }
+  .product-list > .product-card,
+  #messages .product-list > .product-card{
+    height:320px!important;
+    min-height:320px!important;
+    max-height:320px!important;
+    flex-direction:column!important;
+  }
+  .product-list > .product-card > img,
+  #messages .product-list > .product-card > img{
+    width:100%!important;
+    height:145px!important;
+    min-width:0!important;
+    max-width:100%!important;
+    min-height:145px!important;
+    max-height:145px!important;
+    flex:0 0 145px!important;
+  }
+}
+/* Reserve a slightly smaller clear area for the robot above chat */
+#messages{padding-top:125px!important}
+/* Keep the composer above the Android on-screen keyboard */
+:root{--visible-height:100vh;--visible-top:0px}
+.chat{
+  height:var(--visible-height,100vh)!important;
+}
+@media(max-width:767px){
+  .chat{
+    position:fixed!important;
+    top:var(--visible-top,0px)!important;
+    left:0!important;
+    right:0!important;
+    height:var(--visible-height,100vh)!important;
+    min-height:0!important;
+  }
+  #messages{min-height:0!important}
+  .actions,form{flex-shrink:0!important}
+  form{padding-bottom:max(10px,env(safe-area-inset-bottom))!important}
+}
+
+
+/* Final mobile layout override: exactly one centered product card per row */
+@media(max-width:767px){
+  #messages .product-list{
+    display:grid!important;
+    grid-template-columns:minmax(0,340px)!important;
+    grid-auto-flow:row!important;
+    justify-content:center!important;
+    justify-items:stretch!important;
+    width:100%!important;
+    gap:14px!important;
+  }
+  #messages .product-list > .product-card{
+    grid-column:1!important;
+    width:100%!important;
+    max-width:340px!important;
+    margin-inline:auto!important;
+    flex-direction:column!important;
+  }
+}
+
+
+/* Refine single product card: narrower, centered content, preserve robot space */
+@media(max-width:767px){
+  #messages .product-list{
+    grid-template-columns:minmax(0,280px)!important;
+    justify-content:center!important;
+    justify-items:center!important;
+  }
+  #messages .product-list > .product-card{
+    width:100%!important;
+    max-width:280px!important;
+    margin-inline:auto!important;
+  }
+  #messages .product-list > .product-card > .product-info{
+    align-items:center!important;
+    text-align:center!important;
+  }
+  #messages .product-list .product-name,
+  #messages .product-list .product-price,
+  #messages .product-list .product-link{
+    text-align:center!important;
+    width:100%!important;
+  }
+}
+/* Keep robot head clear above the conversation */
+#messages{padding-top:125px!important}
+
+
+/* Final card refinement: slightly narrower, keep product image size unchanged */
+@media(max-width:767px){
+  #messages .product-list{
+    grid-template-columns:minmax(0,260px)!important;
+    justify-content:center!important;
+    justify-items:center!important;
+  }
+  #messages .product-list > .product-card{
+    width:100%!important;
+    max-width:260px!important;
+    margin-inline:auto!important;
+  }
+  #messages .product-list > .product-card > img,
+  #messages .product-list > .product-card > .empty-image{
+    width:100%!important;
+    height:145px!important;
+    min-height:145px!important;
+    max-height:145px!important;
+    flex:0 0 145px!important;
+    object-fit:contain!important;
+  }
+  #messages .product-list > .product-card > .product-info{
+    align-items:center!important;
+    text-align:center!important;
+  }
+  #messages .product-list .product-card .product-name,
+  #messages .product-list .product-card .product-description,
+  #messages .product-list .product-card .product-price,
+  #messages .product-list .product-card .product-link,
+  #messages .product-list .product-card button,
+  #messages .product-list .product-card a{
+    text-align:center!important;
+  }
+  #messages .product-list .product-card .product-name,
+  #messages .product-list .product-card .product-description,
+  #messages .product-list .product-card .product-price,
+  #messages .product-list .product-card .product-link{
+    width:100%!important;
+  }
+}
+.actions{justify-content:center!important}
+.actions button,form button{text-align:center!important}
+
+
+/* Keep the scrollable conversation below the robot's feet */
+#messages{
+  flex:1 1 0!important;
+  min-height:0!important;
+  margin-top:215px!important;
+  padding:12px 12px 12px!important;
+}
+@media(max-width:600px){
+  #messages{
+    margin-top:180px!important;
+  }
+}
+
+/* Scroll viewport physically starts below the robot and ends above the composer */
+.chat{
+  position:relative!important;
+  overflow:hidden!important;
+}
+#messages{
+  position:absolute!important;
+  top:146px!important;
+  right:0!important;
+  left:0!important;
+  bottom:116px!important;
+  width:100%!important;
+  height:auto!important;
+  min-height:0!important;
+  max-height:none!important;
+  margin:0!important;
+  padding:12px 12px 12px!important;
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+  overscroll-behavior:contain!important;
+  scroll-behavior:auto!important;
+}
+.actions{
+  position:absolute!important;
+  left:0!important;
+  right:0!important;
+  bottom:58px!important;
+  min-height:58px!important;
+  z-index:2!important;
+}
+.chat form{
+  position:absolute!important;
+  left:0!important;
+  right:0!important;
+  bottom:0!important;
+  width:100%!important;
+  min-height:58px!important;
+  z-index:3!important;
+}
+@media(max-width:600px){
+  #messages{
+    top:117px!important;
+    bottom:116px!important;
+  }
+}
+
+
+/* Beto thinking indicator */
+.thinking{
+  display:flex;align-items:center;gap:9px;
+  width:max-content;max-width:94%;
+  margin:10px 0 10px auto;padding:10px 13px;
+  border:1px solid #5cecff!important;border-radius:18px;
+  background:#062d46!important;color:#c8faff!important;
+  box-shadow:0 0 12px #27dfff55!important;
+  font-size:14px;font-weight:700;line-height:1.7;
+}
+.thinking-dots{display:inline-flex;gap:4px;align-items:center}
+.thinking-dots i{
+  display:block;width:5px;height:5px;border-radius:50%;
+  background:#65f4ff;animation:thinkingPulse 1s infinite ease-in-out;
+}
+.thinking-dots i:nth-child(2){animation-delay:.15s}
+.thinking-dots i:nth-child(3){animation-delay:.3s}
+@keyframes thinkingPulse{
+  0%,60%,100%{opacity:.3;transform:translateY(0)}
+  30%{opacity:1;transform:translateY(-4px)}
+}
+
+</style>
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
+
+<style id="betna-layout-fix">
+html,body{height:100%!important;overflow:hidden!important;background:transparent!important;padding:0!important;margin:0!important}
+.chat{
+  position:fixed!important;left:10px!important;right:10px!important;
+  top:156px!important;bottom:74px!important;height:auto!important;width:auto!important;
+  max-width:none!important;margin:0!important;border-radius:18px!important;
+  background:rgba(4,24,36,.94)!important;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  border:1px solid #3fd8ff55!important;box-shadow:0 12px 40px #000a!important;
+  display:flex!important;flex-direction:column!important;overflow:hidden!important;
+}
+#messages{
+  position:static!important;flex:1 1 auto!important;min-height:0!important;
+  overflow-y:auto!important;-webkit-overflow-scrolling:touch;
+  padding:12px!important;margin:0!important;background:transparent!important;
+}
+.actions{
+  position:static!important;flex:0 0 auto!important;display:flex!important;gap:7px!important;flex-wrap:wrap!important;
+  padding:8px 10px!important;border-top:1px solid #51eaff33!important;background:transparent!important;
+}
+.chat form{
+  position:static!important;flex:0 0 auto!important;display:flex!important;gap:8px!important;
+  padding:8px 10px!important;padding-bottom:calc(8px + env(safe-area-inset-bottom,0px))!important;
+  border-top:1px solid #51eaff33!important;background:transparent!important;
+}
+.betna-head{
+  flex:0 0 auto!important;display:flex!important;align-items:center!important;gap:8px!important;
+  padding:12px 56px 12px 14px!important;border-bottom:1px solid #51eaff33!important;
+  color:#eafcff!important;font-weight:900!important;font-size:15px!important;
+}
+</style>
+</head>
+<body>
+<section class="chat">
+<div class="betna-head"><span>مساعد بيتنا</span></div>
 
 <div id="messages" aria-live="polite"></div>
 <div class="actions">
@@ -660,3 +1325,5 @@ window.__betnaTurnstileToken=function(){return new Promise(function(resolve){try
 </script>
 </body>
 </html>
+
+<!-- betna-layout-v1 -->
