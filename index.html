@@ -198,8 +198,23 @@ window.addEventListener("message",function(e){
  window.addEventListener("orientationchange", syncVisibleViewport);
 
  let products = [], categories = [], loaded = false;
+ const linkify = (el, text) => {
+   const re=/https?:\/\/[^\s<>"]+/g;
+   let last=0, m;
+   while((m=re.exec(text))){
+     if(m.index>last) el.appendChild(document.createTextNode(text.slice(last,m.index)));
+     const a=document.createElement("a");
+     a.href=m[0];a.textContent=m[0];a.target="_blank";a.rel="noopener";
+     a.style.color="#7ef0ff";a.style.textDecoration="underline";a.style.wordBreak="break-all";
+     el.appendChild(a);
+     last=m.index+m[0].length;
+   }
+   if(last<text.length) el.appendChild(document.createTextNode(text.slice(last)));
+ };
  const add = (text, who="bot") => {
-   const el=document.createElement("div");el.className="msg "+who;el.textContent=text;messages.appendChild(el);messages.scrollTop=messages.scrollHeight;
+   const el=document.createElement("div");el.className="msg "+who;
+   if(/https?:\/\//.test(String(text||""))) linkify(el, String(text||"")); else el.textContent=text;
+   messages.appendChild(el);messages.scrollTop=messages.scrollHeight;
  };
  const heading = text => {const h=document.createElement("div");h.className="section-title";h.textContent=text;messages.appendChild(h);return h;};
  const normalize = s => String(s||"").toLowerCase().replace(/[أإآ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي").replace(/[ًٌٍَُِّْـ]/g,"").trim();
@@ -370,4 +385,4 @@ window.addEventListener("message",function(e){
 </body>
 </html>
 
-<!-- betna-geom-v6 feet -->
+<!-- betna-geom-v7 linkify -->
