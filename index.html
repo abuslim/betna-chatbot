@@ -339,6 +339,7 @@ window.addEventListener("message",function(e){
  }
 
  const history=[];
+ function tellTalk(on){try{if(window.parent&&window.parent!==window)window.parent.postMessage({bt3:"talk",on:!!on},"*");}catch(e){}}
  async function askAI(q){
    if(!loaded){add("بيانات المتجر لسه بتتحمّل. استنى لحظة وجرب تاني.");return;}
    const thinking=document.createElement("div");
@@ -348,6 +349,7 @@ window.addEventListener("message",function(e){
    thinking.innerHTML='<span class="thinking-text">ثواني بس، بيتو بيفكر في طلبك</span><span class="thinking-dots" aria-hidden="true"><i></i><i></i><i></i></span>';
    messages.appendChild(thinking);
    messages.scrollTop=messages.scrollHeight;
+   tellTalk(true);
    const thinkingTimer=setTimeout(()=>{
      const label=thinking.querySelector(".thinking-text");
      if(label)label.textContent="لسه براجعلك المعلومة، لحظات معايا ❤️";
@@ -368,6 +370,7 @@ window.addEventListener("message",function(e){
    }catch(e){
      add("تعذر رد المساعد: "+(e&&e.message?e.message:"خطأ غير معروف")+"\nابعتلي نص الرسالة دي عشان أحدد السبب.");
    }finally{
+     tellTalk(false);
      clearTimeout(thinkingTimer);
      thinking.remove();
    }
