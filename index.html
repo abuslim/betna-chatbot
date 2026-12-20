@@ -339,7 +339,7 @@ window.addEventListener("message",function(e){
  }
 
  const history=[];
- function tellTalk(on){try{if(window.parent&&window.parent!==window)window.parent.postMessage({bt3:"talk",on:!!on},"*");}catch(e){}}
+ function tellTalk(txt){try{if(window.parent&&window.parent!==window){var s=String(txt==null?"":txt);var w=s.trim()?s.trim().split(/\s+/).length:0;window.parent.postMessage({bt3:"talk",on:w>0,words:w,chars:s.length},"*");}}catch(e){}}
  async function askAI(q){
    if(!loaded){add("بيانات المتجر لسه بتتحمّل. استنى لحظة وجرب تاني.");return;}
    const thinking=document.createElement("div");
@@ -349,6 +349,7 @@ window.addEventListener("message",function(e){
    thinking.innerHTML='<span class="thinking-text">ثواني بس، بيتو بيفكر في طلبك</span><span class="thinking-dots" aria-hidden="true"><i></i><i></i><i></i></span>';
    messages.appendChild(thinking);
    messages.scrollTop=messages.scrollHeight;
+   tellTalk("ثواني بس، بيتو بيفكر في طلبك");
    const thinkingTimer=setTimeout(()=>{
      const label=thinking.querySelector(".thinking-text");
      if(label)label.textContent="لسه براجعلك المعلومة، لحظات معايا ❤️";
@@ -363,7 +364,7 @@ window.addEventListener("message",function(e){
      if(!response.ok)throw Error("HTTP "+response.status+" — "+(data.detail||data.error||"تعذر الاتصال بالمساعد"));
      const reply=String(data.reply||"معلش، مقدرتش أجهز رد دلوقتي.");
      add(reply);
-     tellTalk(true);
+     tellTalk(reply);
      history.push({role:"user",content:q},{role:"assistant",content:reply});
      if(data.mode==="comparison"&&Array.isArray(data.comparison))renderComparison(data.comparison);
      if(Array.isArray(data.products))renderAIProducts(data.products,data.mode);
