@@ -349,7 +349,6 @@ window.addEventListener("message",function(e){
    thinking.innerHTML='<span class="thinking-text">ثواني بس، بيتو بيفكر في طلبك</span><span class="thinking-dots" aria-hidden="true"><i></i><i></i><i></i></span>';
    messages.appendChild(thinking);
    messages.scrollTop=messages.scrollHeight;
-   tellTalk(true);
    const thinkingTimer=setTimeout(()=>{
      const label=thinking.querySelector(".thinking-text");
      if(label)label.textContent="لسه براجعلك المعلومة، لحظات معايا ❤️";
@@ -364,13 +363,13 @@ window.addEventListener("message",function(e){
      if(!response.ok)throw Error("HTTP "+response.status+" — "+(data.detail||data.error||"تعذر الاتصال بالمساعد"));
      const reply=String(data.reply||"معلش، مقدرتش أجهز رد دلوقتي.");
      add(reply);
+     tellTalk(true);
      history.push({role:"user",content:q},{role:"assistant",content:reply});
      if(data.mode==="comparison"&&Array.isArray(data.comparison))renderComparison(data.comparison);
      if(Array.isArray(data.products))renderAIProducts(data.products,data.mode);
    }catch(e){
      add("تعذر رد المساعد: "+(e&&e.message?e.message:"خطأ غير معروف")+"\nابعتلي نص الرسالة دي عشان أحدد السبب.");
    }finally{
-     tellTalk(false);
      clearTimeout(thinkingTimer);
      thinking.remove();
    }
