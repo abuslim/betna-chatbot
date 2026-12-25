@@ -379,7 +379,10 @@ window.addEventListener("message",function(e){
  function answer(q){
    if(!loaded){add("بيانات المتجر لسه بتتحمّل. استنى لحظة وجرب تاني.");return;}
    const n=normalize(q);
-   if(n==="الاقسام"||n.includes("قسم")||n.includes("اقسام")){renderCategories();return;}
+   const catWords=/(اقسام|قسم|تصنيفات|تصنيف)/.test(n);
+  const bareCats=/^(?:عرض|اعرض|وريني|ورينى|شوف|كل)?\s*ال?(?:اقسام|اقسامكم|تصنيفات)$/.test(n)||n==="قسم";
+  const knownCat=categories.some(c=>{const cn=normalize(c.name||"");if(!cn)return false;return n.includes(cn)||cn.split(/\s+/).some(w=>w.length>=3&&n.includes(w));});
+  if(catWords&&bareCats&&!knownCat){renderCategories();return;}
    if(n==="المنتجات"||n.includes("كل المنتجات")||n.includes("عرض المنتجات")||n==="منتج"){renderProducts(products);return;}
    askAI(q);
  }
