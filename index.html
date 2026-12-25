@@ -225,7 +225,7 @@ window.addEventListener("message",function(e){
    try{
      const [pr,cr]=await Promise.all([
        fetch(API+"/api/products").then(r=>{if(!r.ok)throw Error("products "+r.status);return r.json()}),
-       fetch(API+"/api/categories").then(r=>{if(!r.ok)throw Error("categories "+r.status);return r.json()})
+       fetch(API+"/api/categories").then(r=>r.ok?r.json():[]).catch(()=>[])
      ]);
      products=Array.isArray(pr)?pr:(pr.data||pr.products||[]);
      categories=Array.isArray(cr)?cr:(cr.data||cr.categories||[]);
