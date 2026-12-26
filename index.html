@@ -347,10 +347,10 @@ window.addEventListener("message",function(e){
    thinking.className="thinking";
    thinking.setAttribute("role","status");
    thinking.setAttribute("aria-live","polite");
-   thinking.innerHTML='<span class="thinking-text">ثواني بس، بيتو بيفكر في طلبك</span><span class="thinking-dots" aria-hidden="true"><i></i><i></i><i></i></span>';
+   thinking.innerHTML='<span class="thinking-text">ثواني بس، مساعد بيتنا بيفكر في طلبك</span><span class="thinking-dots" aria-hidden="true"><i></i><i></i><i></i></span>';
    messages.appendChild(thinking);
    messages.scrollTop=messages.scrollHeight;
-   tellTalk("ثواني بس، بيتو بيفكر في طلبك");
+   tellTalk("ثواني بس، مساعد بيتنا بيفكر في طلبك");
    const thinkingTimer=setTimeout(()=>{
      const label=thinking.querySelector(".thinking-text");
      if(label)label.textContent="لسه براجعلك المعلومة، لحظات معايا ❤️";
