@@ -627,6 +627,18 @@
    if(d.on)talkBurst(d.chars);else talkStop();
   });
 
+  /* دوسة على الروبوت نفسه وهي مفتوحة تقفلها — نفس حركة الـX، والرسايل بتفضل زي ما هي */
+  var tapBot=root.querySelector('.top-block');
+  if(tapBot){
+   tapBot.addEventListener('click',function(e){
+    if(!checkbox.checked)return;
+    e.preventDefault();
+    e.stopPropagation();
+    checkbox.checked=false;
+    try{ checkbox.dispatchEvent(new Event('change')); }catch(err){}
+   });
+  }
+
   checkbox.addEventListener('change',function(){
    if(checkbox.checked){
     entrance();
