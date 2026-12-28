@@ -147,7 +147,10 @@
    var p=JSON.parse(localStorage.getItem('betnaBotPos')||'null');
    if(!p)return;
    var x=Math.max(0,Math.min((document.documentElement.clientWidth||window.innerWidth)-60,p.x));
-   var y=Math.max(0,Math.min(window.innerHeight-90,p.y));
+   var lim=window.innerHeight-90;
+   var nv=document.querySelector('.ab-mobile-bottom-nav');
+   if(nv){var nr=nv.getBoundingClientRect();if(nr.height>8&&nr.top>0)lim=Math.round(nr.top)-6-90;}
+   var y=Math.max(0,Math.min(lim,p.y));
    window.__bt3Early={x:x,y:y};
    var st=document.createElement('style');
    st.id='bt3-pos';
@@ -403,7 +406,47 @@
   }
 
   /* ---------- الحركة ---------- */
+  /* حد سفلي صارم: الويدجت ما ينزلش تحت أعلى شريط التنقل الثابت في المتجر */
+  function navTopPx(){
+   try{
+    var n=document.querySelector('.ab-mobile-bottom-nav');
+    if(n){
+     var r=n.getBoundingClientRect();
+     if(r.height>8&&r.top>0&&r.top<vh()-4)return r.top;
+    }
+   }catch(e){}
+   return null;
+  }
+  function maxTopPx(){
+   var h=el.offsetHeight||90;
+   var t=navTopPx();
+   var lim=(t===null)?(vh()-h):(t-6-h);
+   return Math.max(0,Math.round(lim));
+  }
+  function reclamp(){
+   if(mode!=='idle')return;
+   var cs=getComputedStyle(root);
+   var y=parseFloat(cs.getPropertyValue('--by'));
+   var x=parseFloat(cs.getPropertyValue('--bx'));
+   var r=el.getBoundingClientRect();
+   if(isNaN(y)){
+    var bb=parseFloat(cs.bottom);
+    y=isNaN(bb)?r.top:(vh()-bb-el.offsetHeight);
+   }
+   if(isNaN(x))x=r.left;
+   var m=maxTopPx();
+   if(y>m){
+    position(Math.round(x),m);
+    try{localStorage.setItem('betnaBotPos',JSON.stringify({x:Math.round(x),y:m}))}catch(e){}
+   }
+  }
+  window.addEventListener('resize',reclamp);
+  window.addEventListener('orientationchange',function(){setTimeout(reclamp,250)});
+  setTimeout(reclamp,150);
+  setTimeout(reclamp,1200);
+
   function position(x,y){
+   y=Math.min(y,maxTopPx());
    root.style.setProperty('--bx',x+'px');
    root.style.setProperty('--by',y+'px');
    root.style.setProperty('--bb','auto');
@@ -698,7 +741,7 @@
    if(!drag)return;
    drag.raf=0;
    var x=Math.max(0,Math.min(vw()-drag.w,drag.ox+drag.dx));
-   var y=Math.max(0,Math.min(vh()-drag.h,drag.oy+drag.dy));
+   var y=Math.max(0,Math.min(maxTopPx(),drag.oy+drag.dy));
    drag.lastX=x;drag.lastY=y;
    el.style.transform='translate3d('+(x-drag.ox)+'px,'+(y-drag.oy)+'px,0)';
   }
@@ -774,5 +817,5 @@
 </div>
 
 </div>
-<div class="navsim"><div><b>⌂</b>الرئيسية</div><div><b>💬</b>الحوارات</div><div><b>🛒</b>السلة</div><div><b>☰</b>المزيد</div></div>
+<div class="navsim ab-mobile-bottom-nav"><div><b>⌂</b>الرئيسية</div><div><b>💬</b>الحوارات</div><div><b>🛒</b>السلة</div><div><b>☰</b>المزيد</div></div>
 </body></html>
