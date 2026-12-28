@@ -433,19 +433,21 @@
   }
 
   /* لو المسافة أطول من جزء المشي في الفيديو: نلفّ جزء المشي لحد ما الوقت يخلص */
+  var walking=false;
+  var walkLoop=0;
   function loopWalk(myToken){
-   var guard=setInterval(function(){
-    if(myToken!==token){clearInterval(guard);return}
-    if(mode!=='run'){clearInterval(guard);return}
+   if(walkLoop)clearInterval(walkLoop);
+   walkLoop=setInterval(function(){
+    if(myToken!==token||mode!=='run'||!walking){clearInterval(walkLoop);walkLoop=0;return}
     try{
-     if(vid.currentTime&gt;=WALK_END-0.15){ vid.currentTime=IDLE_END+0.02; }
+     if(vid.currentTime>=WALK_END-0.12){ vid.currentTime=IDLE_END+0.02; }
     }catch(e){}
-   },120);
-   setTimeout(function(){clearInterval(guard)},WALK_MAX*1000+1500);
+   },90);
   }
 
   function stopMotion(){
    token++;
+   walking=false;
    stopIdle();
    if(vid){try{vid.playbackRate=1}catch(e){}}
    el.classList.remove('running','flying','enlarged');
@@ -515,11 +517,14 @@
    if(rate&gt;3.5)rate=3.5;
    var walkMs=Math.round(walkSec*1000);
    if(vid){ try{vid.playbackRate=rate}catch(e){} }
+   walking=true;
+   loopWalk(myToken);
    if(dist&gt;2){
     await runMove(centerX,startY,walkMs,myToken);
    }else{
     await wait(walkMs);
    }
+   walking=false;
    if(myToken!==token)return;
 
    /* نقطع جزء المشي ونبدأ الطيران من أول فريم طيران — مفيش تداخل */
