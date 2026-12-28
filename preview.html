@@ -3,6 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>beto staging</title>
 <style>html,body{margin:0;padding:0;min-height:100%;background:#ffffff;font-family:Arial,sans-serif}.store-wrap{max-width:1200px;margin:0 auto;padding:20px}</style>
+<style>.navsim{position:fixed;left:0;right:0;bottom:0;height:84px;background:#fff;border-top:1px solid #e3e3e3;display:flex;z-index:10;font-family:Arial,sans-serif}.navsim div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:12px;color:#666;gap:4px}.navsim b{font-size:18px;font-weight:400}</style>
 <script>(function(){
   window.__log=[];window.__t0=performance.now();window.__running=true;
   function snap(){
@@ -456,6 +457,7 @@
    el.classList.remove('running','flying','enlarged');
    el.style.transition='none';
    el.style.removeProperty('transform');
+   el.style.removeProperty('transform-origin');
    return token;
   }
 
@@ -495,15 +497,24 @@
    var startY=rect.top;
    savedPos={x:startX,y:startY};
 
+   /* التكبير من تحت ومن الجنب القريب: الحد السفلي والجنب مش بيتحركوا،
+      والحجم الزيادة بيطلع لفوق وناحية نص الشاشة — فمفيش جزء بيعدّي حدود الشاشة
+      ولا بيدخل شريط التنقل (الرئيسية/الحوارات) */
+   var maxS=(startY+H)/H;
+   if(S>maxS)S=Math.max(1,maxS);
+   var ox=((startX+W/2)>vw()/2)?W:0;
+
    /* يثبت مكانه الحالي ويكبر */
    el.style.transition='none';
    position(startX,startY);
    void el.offsetWidth;
    el.classList.add('enlarged');
+   el.style.transformOrigin=ox+'px '+H+'px';
    el.style.transition='transform 350ms ease';
    el.style.setProperty('transform','scale('+S+')','important');
 
-   var centerX=(vw()-W)/2;
+   /* نفس مكان المشي، بس محسوب بنقطة التكبير الجديدة عشان يبقى في نص الشاشة */
+   var centerX=(vw()-W*S)/2-ox*(1-S);
 
    /* لو الويدجت في نص الشاشة اليمين: يعكس الفيديو عشان يبص ناحية حركته */
    var facingRight=(startX+W/2)&gt;(vw()/2);
@@ -557,7 +568,7 @@
    el.classList.add('flying');
 
    var topVisual=TOP_GAP-(HEAD_UP*H*S);
-   var topSet=topVisual+(S-1)*H/2;
+   var topSet=topVisual+(S-1)*H;
    var feet=Math.round(TOP_GAP+(FEET_UP-HEAD_UP)*H*S);
    root.style.setProperty('--feet',feet+'px');
 
@@ -585,13 +596,13 @@
 
    var S2=Math.max(1.3,Math.min(3.2,TARGET/((FEET_STAND-HEAD_STAND)*H)));
    var topVisual2=TOP_GAP-(HEAD_STAND*H*S2);
-   var topSet2=topVisual2+(S2-1)*H/2;
+   var topSet2=topVisual2+(S2-1)*H;
    var feet2=Math.round(TOP_GAP+(FEET_STAND-HEAD_STAND)*H*S2);
    root.style.setProperty('--feet',feet2+'px');
 
    el.style.transition='transform 260ms ease,left 260ms ease,top 260ms ease';
    el.style.setProperty('transform','scale('+S2+')','important');
-   position(centerX,topSet2);
+   position((vw()-W*S2)/2-ox*(1-S2),topSet2);
    if(poseImg)poseImg.classList.add('on');
    if(vid)vid.classList.add('hide');
 
@@ -763,4 +774,5 @@
 </div>
 
 </div>
+<div class="navsim"><div><b>⌂</b>الرئيسية</div><div><b>💬</b>الحوارات</div><div><b>🛒</b>السلة</div><div><b>☰</b>المزيد</div></div>
 </body></html>
