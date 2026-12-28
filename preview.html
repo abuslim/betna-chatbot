@@ -535,14 +535,17 @@
    if(vid){
     try{
      vid.playbackRate=PREP_RATE;
-     vid.currentTime=WALK_END;
+     var needSeek=Math.abs(vid.currentTime-WALK_END)>0.06;
+     if(needSeek){ vid.currentTime=WALK_END; }
      var p2=vid.play(); if(p2&amp;&amp;p2.catch)p2.catch(function(){});
-     await new Promise(function(res){
-      var done=false;
-      function fin(){ if(done)return; done=true; try{vid.removeEventListener('seeked',fin)}catch(e){} res(); }
-      try{ vid.addEventListener('seeked',fin); }catch(e){ fin(); return; }
-      setTimeout(fin,450);
-     });
+     if(needSeek){
+      await new Promise(function(res){
+       var done=false;
+       function fin(){ if(done)return; done=true; try{vid.removeEventListener('seeked',fin)}catch(e){} res(); }
+       try{ vid.addEventListener('seeked',fin); }catch(e){ fin(); return; }
+       setTimeout(fin,450);
+      });
+     }
     }catch(e){}
    }
    await wait(Math.round((PREP_END-WALK_END)*1000/PREP_RATE));
