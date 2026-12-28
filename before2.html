@@ -1,0 +1,766 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>beto staging</title>
+<style>html,body{margin:0;padding:0;min-height:100%;background:#ffffff;font-family:Arial,sans-serif}.store-wrap{max-width:1200px;margin:0 auto;padding:20px}</style>
+<script>(function(){
+  window.__log=[];window.__t0=performance.now();window.__running=true;
+  function snap(){
+    var r=document.getElementById('bt3');
+    var s={t:Math.round(performance.now()-window.__t0)};
+    if(!r){s.e=1;return s;}
+    var el=r.querySelector('.launch'),v=r.querySelector('video'),po=r.querySelector('.pose');
+    var cs=getComputedStyle(r);
+    s.vis=cs.visibility==='visible'?1:0;
+    s.cls=r.className||'';
+    if(el){var b=el.getBoundingClientRect();s.x=Math.round(b.left);s.y=Math.round(b.top);}
+    if(v){s.ct=Math.round(v.currentTime*100)/100;s.rs=v.readyState;s.pl=v.paused?0:1;s.hid=v.classList.contains('hide')?1:0;s.pr=Math.round((v.playbackRate||1)*100)/100;}
+    if(po)s.po=po.classList.contains('on')?1:0;
+    return s;
+  }
+  function loop(){
+    if(!window.__running)return;
+    window.__log.push(snap());
+    if(performance.now()-window.__t0>15000){window.__running=false;return;}
+    requestAnimationFrame(loop);
+  }
+  window.__startLog=function(){window.__log=[];window.__t0=performance.now();window.__running=true;requestAnimationFrame(loop);};
+  requestAnimationFrame(loop);
+})();
+</script>
+</head>
+<body>
+<div class="store-wrap">
+<style>
+#bt3{font-family:Arial,sans-serif;direction:rtl;visibility:hidden}
+#bt3.ready{visibility:visible}
+#bt3 input{display:none}
+#bt3 .launch{
+ position:fixed!important;
+ left:var(--bx,16px)!important;right:auto!important;
+ top:var(--by,auto)!important;bottom:var(--bb,84px)!important;
+ width:50px;height:90px;
+ z-index:2147483000;cursor:grab;touch-action:none;
+ user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
+ -webkit-tap-highlight-color:transparent;
+ filter:drop-shadow(0 0 12px #64eaff);
+ transform-origin:center center;
+ animation:floatBot 1.3s ease-in-out infinite;
+ will-change:left,top,transform;
+}
+#bt3 .sprite{
+ width:100%;height:100%;pointer-events:none;display:block;
+ object-fit:contain;object-position:center bottom;
+ background:transparent;
+}
+#bt3 .pose{
+ position:absolute;inset:0;width:100%;height:100%;
+ object-fit:contain;object-position:center bottom;
+ opacity:0;transition:opacity .18s linear;pointer-events:none
+}
+#bt3 .pose.on{opacity:1}
+#bt3 .mouth{position:absolute;left:43.39%;top:38.52%;width:16.47%;height:7.72%;object-fit:fill;opacity:0;pointer-events:none;transition:opacity .05s linear}
+#bt3 .mouth.on{opacity:1}
+#bt3 video.sprite{transition:opacity .18s linear}
+#bt3 video.sprite.hide{opacity:0}
+#bt3 .launch.dragging{animation:none!important;cursor:grabbing}
+#bt3 .launch.running,
+#bt3 .launch.flying,
+#bt3 .launch.enlarged{
+ animation:none!important;
+ pointer-events:none;
+}
+#bt3 .stage{
+ position:fixed;inset:0;z-index:2147482999;display:none;
+ background:transparent!important;overflow:hidden;pointer-events:none
+}
+#bt3 input:checked~.stage{display:block}
+#bt3 .stage::before{
+ content:"";position:absolute;inset:0;
+ background:rgba(0,0,0,.48);z-index:0;pointer-events:none
+}
+#bt3 .close{
+ position:absolute;top:15px;left:15px;color:#b8faff;
+ border:1px solid #55eaff;border-radius:50%;
+ width:42px;height:42px;display:grid;place-items:center;
+ font-size:27px;cursor:pointer;background:#062b45dd;
+ z-index:10;pointer-events:auto;box-shadow:0 0 15px #25dfff88
+}
+/* المنطقة اللي فوق رجليه: تمنع اللمس يعدّي للمتجر */
+#bt3 .top-block{
+ position:absolute;left:0;right:0;top:0;
+ height:var(--feet,140px);
+ z-index:2;pointer-events:auto
+}
+/* المحادثة بتتقطع عند رجليه */
+#bt3 .holo{
+ position:absolute;inset:0;border:0;border-radius:0;
+ background:transparent!important;box-shadow:none;overflow:hidden;
+ opacity:0;transform:translateY(25px);
+ clip-path:inset(var(--feet,140px) 0 0 0);
+ -webkit-clip-path:inset(var(--feet,140px) 0 0 0);
+ pointer-events:auto;z-index:1
+}
+#bt3 .holo.show{animation:holoIn .7s ease-out forwards}
+#bt3 .holo iframe{
+ display:block;width:100%;height:100%;border:0;
+ background:transparent!important
+}
+#bt3 .scan{
+ position:absolute;inset:0;pointer-events:none;opacity:.08;
+ background:repeating-linear-gradient(
+  0deg,transparent 0 5px,#45eaff22 6px 7px
+ )
+}
+#bt3 .site-scroll-zone{
+ position:absolute;top:210px;bottom:116px;
+ width:max(0px,calc((100% - 360px)/2));
+ z-index:5;pointer-events:auto;touch-action:pan-y;
+ background:transparent
+}
+#bt3 .site-scroll-left{left:0}
+#bt3 .site-scroll-right{right:0}
+
+@media(max-width:767px){
+ #bt3 .site-scroll-zone{
+  top:210px;bottom:116px;
+  width:max(0px,calc((100% - 280px)/2))
+ }
+}
+@media(min-width:601px){
+ #bt3 .launch{width:61px;height:110px}
+}
+@media(max-width:600px){
+ #bt3 .close{top:10px;left:10px}
+}
+@keyframes floatBot{
+ 0%,100%{transform:translateY(0)}
+ 50%{transform:translateY(-8px)}
+}
+@keyframes holoIn{
+ to{opacity:1;transform:translateY(0)}
+}
+</style>
+<img src="data:," alt="" style="display:none" onerror="(function(){
+  try{
+   var p=JSON.parse(localStorage.getItem('betnaBotPos')||'null');
+   if(!p)return;
+   var x=Math.max(0,Math.min((document.documentElement.clientWidth||window.innerWidth)-60,p.x));
+   var y=Math.max(0,Math.min(window.innerHeight-90,p.y));
+   window.__bt3Early={x:x,y:y};
+   var st=document.createElement('style');
+   st.id='bt3-pos';
+   st.textContent='#bt3 .launch{left:'+x+'px!important;top:'+y+'px!important;bottom:auto!important}';
+   (document.head||document.documentElement).appendChild(st);
+  }catch(e){}
+ })();">
+<div id="bt3">
+ <input type="checkbox" id="bt3-open">
+
+ <label class="launch" for="bt3-open" aria-label="افتح مساعد بيتنا">
+  <video class="sprite hide" src="https://abuslim.github.io/betna-chatbot/beto-avatar-sync.webm?v=7" poster="https://abuslim.github.io/betna-chatbot/beto-poster.webp" muted="" playsinline="" webkit-playsinline="" preload="none" disablepictureinpicture=""></video>
+  <img class="pose" src="https://abuslim.github.io/betna-chatbot/beto-poster.webp" alt="">
+  <img class="mouth" alt="" src="data:image/webp;base64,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">
+ </label>
+
+ <div class="stage">
+  <label class="close" for="bt3-open">×</label>
+  <div class="top-block"></div>
+
+  <div class="holo">
+   <iframe data-src="https://abuslim.github.io/betna-chatbot/?v69" title="مساعد بيتنا" allow="clipboard-write"></iframe>
+   <div class="scan"></div>
+  </div>
+
+  <div class="site-scroll-zone site-scroll-left" aria-hidden="true"></div>
+  <div class="site-scroll-zone site-scroll-right" aria-hidden="true"></div>
+ </div>
+
+ <img src="data:," alt="" style="display:none" onerror="(function(){
+  var root=document.getElementById('bt3');
+  var el=root.querySelector('.launch');
+  var vid=root.querySelector('video');
+  var poseImg=root.querySelector('.pose');
+  var checkbox=document.getElementById('bt3-open');
+  var holo=root.querySelector('.holo');
+  var stage=root.querySelector('.stage');
+  var iframe=holo.querySelector('iframe');
+
+  if(!el||el.dataset.ready)return;
+  el.dataset.ready='1';
+
+  /* يمسح أي نسخة قديمة من البوت عشان ما تتداخلش مع الجديدة */
+  function cleanOld(){
+   document.querySelectorAll('#betna-ai,#bt2,#bt4,#betna-chat-launcher,#betna-chat-panel').forEach(function(n){n.remove()});
+   var all=document.querySelectorAll('#bt3');
+   for(var i=1;i&lt;all.length;i++){all[i].remove()}
+  }
+  cleanOld();
+  setTimeout(cleanOld,1500);
+  setTimeout(cleanOld,5000);
+
+  /* نقل الودجت لأول الـ body عشان أي تصميم في المتجر ما يأثرش على مكانه */
+  if(root.parentNode!==document.body)document.body.appendChild(root);
+
+  /* المكان المحفوظ يتطبق قبل أي رسم — الويدجت ما يبانش غير وهو في مكانه */
+  var posApplied=false;
+  try{
+   var p0=JSON.parse(localStorage.getItem('betnaBotPos')||'null');
+   if(p0){
+    position(
+     Math.max(0,Math.min(vw()-60,p0.x)),
+     Math.max(0,Math.min(vh()-90,p0.y))
+    );
+   }
+  }catch(e){}
+  posApplied=true;
+
+  /* شيل قاعدة المكان المؤقتة بعد ما السكربت الرئيسي ثبّت نفس المكان */
+  function dropEarly(){
+   try{var s=document.getElementById('bt3-pos');if(s)s.remove()}catch(e){}
+  }
+  dropEarly();
+  setTimeout(dropEarly,250);
+  setTimeout(dropEarly,1200);
+
+  /* ما يترسمش خالص قبل ما المكان يتطبق والصورة تبقى جاهزة: مفيش وميض ولا نقلة */
+  function reveal(){
+   var shown=false;
+   function show(){
+    if(shown)return;shown=true;
+    requestAnimationFrame(function(){
+     requestAnimationFrame(function(){ root.classList.add('ready'); });
+    });
+   }
+   var poseEl=root.querySelector('.pose');
+   if(!posApplied){ setTimeout(show,60); return; }
+   if(poseEl&&poseEl.complete&&poseEl.naturalWidth>0){ show(); return; }
+   if(poseEl){
+    poseEl.addEventListener('load',show,{once:true});
+    poseEl.addEventListener('error',show,{once:true});
+   }
+   setTimeout(show,900);
+  }
+  /* الصورة الواقفة تبان من أول فريم بدل ما الفيديو يبان فاضي وهو لسه بيحمّل */
+  if(poseImg)poseImg.classList.add('on');
+  reveal();
+
+  if(location.search.indexOf('betnadebug')&gt;-1){
+   var bd=document.createElement('div');
+   bd.textContent='betna v3 OK';
+   bd.style.cssText='position:fixed;top:4px;right:4px;z-index:2147483647;background:#0a0;color:#fff;font:12px Arial;padding:3px 7px;border-radius:8px';
+   document.body.appendChild(bd);
+  }
+
+  var ORIGIN='https://abuslim.github.io';
+
+  /* توقيتات الفيديو (24 فريم/ثانية) */
+  var IDLE_END=0.917;  /* نهاية لوب الوقوف */
+  var WALK_END=2.25;   /* نهاية المشي/الجري */
+  var PREP_END=2.375;  /* نهاية رفع الإيد قبل الطيران */
+  var PREP_RATE=1;     /* سرعة رفع الإيد */
+  var UP_END=3.155;    /* ثبات أعلى نقطة */
+  var PANEL_AT=2.795;  /* لحظة فتح الفاتحة */
+  var LAND_MS=1595;    /* مدة الهبوط لما يتقفل */
+  var FLY_MS=780;
+
+  /* ===== مدة حركة الفم وقت الكلام =====
+     TALK_MS_PER_CHAR: مللي ثانية لكل حرف في الرسالة (زوّدها لو الحركة سريعة، قلّلها لو بطيئة)
+     TALK_MIN_MS: أقصر حركة ممكنة حتى لو الرسالة قصيرة جداً
+     TALK_MAX_MS: أقصى حركة للردود الطويلة */
+  var TALK_FLAP_MS=170;      /* سرعة فتح وقفل الفم: كل كام مللي ثانية يقلب */
+  var TALK_MS_PER_CHAR=70;   /* مدة الحركة: كام مللي ثانية لكل حرف */
+  var TALK_MIN_MS=600;       /* أقصر حركة */
+  var TALK_MAX_MS=8000;      /* أقصى حركة */
+
+  /* نسبة مكان الراس والرجلين في الفيديو وقت الوصول لأعلى */
+  var HEAD_UP=0.024,FEET_UP=0.780;
+  var HEAD_STAND=0.086,FEET_STAND=0.952;  /* فريم الوقوف (نفس الـposter) */
+  var TARGET=140;      /* طول الروبوت وهو فوق */
+  var TOP_GAP=6;
+  /* سرعة المشي المقاسة من الفيديو نفسه: 2.67 خطوة/ث × 44.3px للخطوة = 118px/ث */
+  var WALK_SPEED=118;
+  var WALK_MAX=4.5;    /* أقصى مدة للمشي قبل ما نلفّ جزء المشي */
+
+  var mode='idle';
+  var token=0;
+  var dragging=false;
+  var moved=false;
+  var sx=0,sy=0,ox=0,oy=0;
+  var saved=null;
+  var savedPos=null;
+  var idleRaf=0;
+
+  function wait(ms){
+   return new Promise(function(resolve){setTimeout(resolve,ms)});
+  }
+  function vw(){return document.documentElement.clientWidth||window.innerWidth}
+  function vh(){return window.innerHeight}
+
+  /* ---------- الفيديو ---------- */
+  function playFrom(t){
+   if(!vid)return;
+   try{ vid.currentTime=t; }catch(e){}
+   try{ var p=vid.play(); if(p&amp;&amp;p.catch)p.catch(function(){}); }catch(e){}
+  }
+  function pauseVid(){
+   try{ vid.pause(); }catch(e){}
+  }
+  function seek(t){
+   try{ vid.currentTime=t; }catch(e){}
+  }
+  function stopIdle(){
+   if(idleRaf){cancelAnimationFrame(idleRaf);idleRaf=0}
+  }
+  /* وقفة هادية: الفريم الواقف من غير أي حركة */
+  var settled=false;
+  function settle(){
+   settled=true;
+   pauseVid();
+   try{ vid.currentTime=IDLE_END; }catch(e){}
+   if(poseImg)poseImg.classList.add('on');
+   if(vid)vid.classList.add('hide');
+  }
+
+  /* حركة الوقوف بتتشغل مرة واحدة بس وبعدها يهدى — مفيش لوب */
+  function startIdle(){
+   stopIdle();
+   settled=false;
+   if(!vid){return}
+   try{ if(vid.currentTime&gt;IDLE_END-0.05){vid.currentTime=0} }catch(e){}
+   try{ var p=vid.play(); if(p&amp;&amp;p.catch)p.catch(function(){}); }catch(e){}
+   function tick(){
+    if(mode!=='idle'){idleRaf=0;return}
+    if(vid.currentTime&gt;=IDLE_END-0.02||vid.ended){ settle(); idleRaf=0; return; }
+    idleRaf=requestAnimationFrame(tick);
+   }
+   idleRaf=requestAnimationFrame(tick);
+  }
+  if(vid){
+   vid.addEventListener('loadeddata',function(){
+    if(mode==='idle'&amp;&amp;!settled){startIdle();}
+   });
+   vid.addEventListener('error',function(){
+    try{ vid.poster='https://abuslim.github.io/betna-chatbot/beto-poster.webp'; }catch(e){}
+   });
+  }
+  startIdle();
+
+  /* ---------- مساحة الشات: ثابتة، وتتغير بس مع الكيبورد ---------- */
+  var lastKb='';
+  var rafId=0;
+
+  function applyViewport(){
+   rafId=0;
+   if(!checkbox.checked)return;
+   var vv=window.visualViewport;
+   if(!vv)return;
+   var covered=window.innerHeight-vv.height-vv.offsetTop;
+   if(covered&gt;120){
+    var h=Math.round(vv.height);
+    var t=Math.round(vv.offsetTop);
+    var key=h+'/'+t;
+    if(key===lastKb)return;
+    lastKb=key;
+    stage.style.top=t+'px';
+    stage.style.height=h+'px';
+    stage.style.bottom='auto';
+    try{
+     iframe.contentWindow.postMessage({type:'betna-parent-viewport',height:h},ORIGIN);
+    }catch(e){}
+   }else if(lastKb){
+    lastKb='';
+    stage.style.top='';
+    stage.style.height='';
+    stage.style.bottom='';
+   }
+  }
+  function syncViewport(){
+   if(!rafId)rafId=requestAnimationFrame(applyViewport);
+  }
+  if(window.visualViewport){
+   window.visualViewport.addEventListener('resize',syncViewport);
+   window.visualViewport.addEventListener('scroll',syncViewport);
+  }
+  window.addEventListener('orientationchange',syncViewport);
+
+  function resetViewport(){
+   lastKb='';
+   stage.style.top='';
+   stage.style.height='';
+   stage.style.bottom='';
+  }
+
+  function sendAvatarBottom(px){
+   function send(){
+    try{
+     iframe.contentWindow.postMessage({type:'betna-avatar-bottom',px:px},ORIGIN);
+    }catch(e){}
+   }
+   send();
+   iframe.addEventListener('load',send,{once:true});
+  }
+
+  /* ---------- الحركة ---------- */
+  function position(x,y){
+   root.style.setProperty('--bx',x+'px');
+   root.style.setProperty('--by',y+'px');
+   root.style.setProperty('--bb','auto');
+  }
+
+  function runMove(x,y,duration,myToken){
+   return new Promise(function(resolve){
+    if(myToken!==token){resolve();return}
+    var finished=false;
+    var fallback;
+    function finish(){
+     if(finished)return;
+     finished=true;
+     clearTimeout(fallback);
+     el.removeEventListener('transitionend',onEnd);
+     resolve();
+    }
+    function onEnd(e){
+     if(e.target===el&amp;&amp;e.propertyName==='left')finish();
+    }
+    el.classList.add('running');
+    el.classList.remove('flying');
+    el.style.transition='left '+duration+'ms linear,top '+duration+'ms linear,transform 350ms ease';
+    el.addEventListener('transitionend',onEnd);
+    fallback=setTimeout(finish,duration+150);
+    void el.offsetWidth;
+    if(myToken!==token){finish();return}
+    position(x,y);
+   });
+  }
+
+  /* لو المسافة أطول من جزء المشي في الفيديو: نلفّ جزء المشي لحد ما الوقت يخلص */
+  var walking=false;
+  var walkLoop=0;
+  var walkEndAt=0;
+  function loopWalk(myToken){
+   if(walkLoop)clearInterval(walkLoop);
+   walkLoop=setInterval(function(){
+    if(myToken!==token||mode!=='run'||!walking||Date.now()>walkEndAt-220){clearInterval(walkLoop);walkLoop=0;return}
+    try{
+     if(vid.currentTime>=WALK_END-0.06){ vid.currentTime=IDLE_END+0.02; }
+    }catch(e){}
+   },80);
+  }
+
+  function stopMotion(){
+   token++;
+   walking=false;
+   stopIdle();
+   if(vid){try{vid.playbackRate=1}catch(e){}}
+   el.classList.remove('running','flying','enlarged');
+   el.style.transition='none';
+   el.style.removeProperty('transform');
+   return token;
+  }
+
+  function saveVars(){
+   saved={
+    bx:root.style.getPropertyValue('--bx'),
+    by:root.style.getPropertyValue('--by'),
+    bb:root.style.getPropertyValue('--bb')
+   };
+  }
+  function restoreVars(){
+   if(!saved)return;
+   ['bx','by','bb'].forEach(function(k){
+    if(saved[k])root.style.setProperty('--'+k,saved[k]);
+    else root.style.removeProperty('--'+k);
+   });
+   saved=null;
+  }
+
+  async function entrance(){
+   var myToken=stopMotion();
+   mode='run';
+
+   el.classList.add('running');
+   void el.offsetWidth;
+   var rect=el.getBoundingClientRect();
+   var W=el.offsetWidth;
+   var H=el.offsetHeight;
+   var S=Math.max(1.3,Math.min(3.2,TARGET/((FEET_UP-HEAD_UP)*H)));
+
+   saveVars();
+   holo.classList.remove('show');
+   if(poseImg)poseImg.classList.remove('on');
+   if(vid)vid.classList.remove('hide');
+
+   var startX=rect.left;
+   var startY=rect.top;
+   savedPos={x:startX,y:startY};
+
+   /* يثبت مكانه الحالي ويكبر */
+   el.style.transition='none';
+   position(startX,startY);
+   void el.offsetWidth;
+   el.classList.add('enlarged');
+   el.style.transition='transform 350ms ease';
+   el.style.setProperty('transform','scale('+S+')','important');
+
+   var centerX=(vw()-W)/2;
+
+   /* لو الويدجت في نص الشاشة اليمين: يعكس الفيديو عشان يبص ناحية حركته */
+   var facingRight=(startX+W/2)&gt;(vw()/2);
+   if(vid)vid.style.transform=facingRight?'scaleX(-1)':'scaleX(1)';
+
+   /* يمشي لنص الشاشة، والفيديو شغال من نهاية الوقوف */
+   playFrom(IDLE_END);
+
+   /* المشي بيتحرّك مع الحركة: نفس مدة الجري بالظبط، والسرعة مضبوطة عشان الرجلين تطابق الأرض */
+   var dist=Math.abs(centerX-startX);
+   var walkSec=Math.min(WALK_MAX,Math.max(0.80,dist/WALK_SPEED));
+   var rate=(dist&gt;2)?(dist/(WALK_SPEED*walkSec)):1;
+   if(rate&lt;0.35)rate=0.35;
+   if(rate&gt;3.5)rate=3.5;
+   var walkMs=Math.round(walkSec*1000);
+   if(vid){ try{vid.playbackRate=rate}catch(e){} }
+   walking=true;
+   walkEndAt=Date.now()+walkMs;
+   loopWalk(myToken);
+   if(dist&gt;2){
+    await runMove(centerX,startY,walkMs,myToken);
+   }else{
+    await wait(walkMs);
+   }
+   walking=false;
+   if(myToken!==token)return;
+
+   /* بعد المشي: نثبّت الفيديو على فريم رفع الإيد ونستنى القفزة تخلص قبل ما ننطلق */
+   if(vid){
+    try{
+     vid.playbackRate=PREP_RATE;
+     var needSeek=Math.abs(vid.currentTime-WALK_END)>0.06;
+     if(needSeek){ vid.currentTime=WALK_END; }
+     var p2=vid.play(); if(p2&amp;&amp;p2.catch)p2.catch(function(){});
+     if(needSeek){
+      await new Promise(function(res){
+       var done=false;
+       function fin(){ if(done)return; done=true; try{vid.removeEventListener('seeked',fin)}catch(e){} res(); }
+       try{ vid.addEventListener('seeked',fin); }catch(e){ fin(); return; }
+       setTimeout(fin,450);
+      });
+     }
+    }catch(e){}
+   }
+   await wait(Math.round((PREP_END-WALK_END)*1000/PREP_RATE));
+   if(myToken!==token)return;
+   if(vid){ try{ vid.playbackRate=1 }catch(e){} }
+
+   /* يطير لفوق: الفيديو بيرفع الروبوت جوه الفريم، والعنصر بيكمّل لباقي الطريق */
+   el.classList.remove('running');
+   el.classList.add('flying');
+
+   var topVisual=TOP_GAP-(HEAD_UP*H*S);
+   var topSet=topVisual+(S-1)*H/2;
+   var feet=Math.round(TOP_GAP+(FEET_UP-HEAD_UP)*H*S);
+   root.style.setProperty('--feet',feet+'px');
+
+   el.style.transition=
+    'left '+FLY_MS+'ms cubic-bezier(.4,0,.2,1),'+
+    'top '+FLY_MS+'ms cubic-bezier(.4,0,.2,1),'+
+    'transform 350ms ease';
+
+   sendAvatarBottom(feet);
+   position(centerX,topSet);
+
+   await wait(Math.round((PANEL_AT-PREP_END)*1000));
+   if(myToken!==token)return;
+
+   holo.classList.add('show');
+   syncViewport();
+
+   await wait(Math.round((UP_END-PANEL_AT)*1000));
+   if(myToken!==token)return;
+
+   /* يثبّت الفريم عند أعلى نقطة — لكن يقف واقف مش مطوّط */
+   pauseVid();
+   mode='up';
+   el.classList.remove('flying');
+
+   var S2=Math.max(1.3,Math.min(3.2,TARGET/((FEET_STAND-HEAD_STAND)*H)));
+   var topVisual2=TOP_GAP-(HEAD_STAND*H*S2);
+   var topSet2=topVisual2+(S2-1)*H/2;
+   var feet2=Math.round(TOP_GAP+(FEET_STAND-HEAD_STAND)*H*S2);
+   root.style.setProperty('--feet',feet2+'px');
+
+   el.style.transition='transform 260ms ease,left 260ms ease,top 260ms ease';
+   el.style.setProperty('transform','scale('+S2+')','important');
+   position(centerX,topSet2);
+   if(poseImg)poseImg.classList.add('on');
+   if(vid)vid.classList.add('hide');
+
+   await wait(280);
+   if(myToken!==token)return;
+   el.style.transition='none';
+   syncViewport();
+  }
+
+  var mouthImg=root.querySelector('.mouth');
+  var burstTimer=0;
+  function talkStop(){
+   if(burstTimer){clearInterval(burstTimer);burstTimer=0}
+   if(mouthImg)mouthImg.classList.remove('on');
+  }
+  function talkBurst(chars){
+   if(!mouthImg||!checkbox.checked)return;
+   if(burstTimer){clearInterval(burstTimer);burstTimer=0}
+   var c=Math.max(0,Number(chars)||0);
+   var ms=Math.max(TALK_MIN_MS,Math.min(TALK_MAX_MS,Math.round(c*TALK_MS_PER_CHAR)));
+   var on=false,t0=Date.now();
+   mouthImg.classList.remove('on');
+   burstTimer=setInterval(function(){
+    if(!checkbox.checked||Date.now()-t0&gt;ms){talkStop();return}
+    on=!on;
+    mouthImg.classList.toggle('on',on);
+   },TALK_FLAP_MS);
+  }
+  window.addEventListener('message',function(e){
+   if(e.origin!==ORIGIN)return;
+   var d=e.data;
+   if(!d||d.bt3!=='talk')return;
+   if(d.on)talkBurst(d.chars);else talkStop();
+  });
+
+  /* دوسة على الروبوت نفسه وهي مفتوحة تقفلها — نفس حركة الـX، والرسايل بتفضل زي ما هي */
+  var tapBot=root.querySelector('.top-block');
+  if(tapBot){
+   tapBot.addEventListener('click',function(e){
+    if(!checkbox.checked)return;
+    e.preventDefault();
+    e.stopPropagation();
+    checkbox.checked=false;
+    try{ checkbox.dispatchEvent(new Event('change')); }catch(err){}
+   });
+  }
+
+  checkbox.addEventListener('change',function(){
+   if(checkbox.checked){
+    entrance();
+   }else{
+    talkStop();
+    var myToken=stopMotion();
+    holo.classList.remove('show');
+    resetViewport();
+    var wasUp=(mode==='up'||mode==='run');
+    mode='landing';
+    if(vid){ vid.style.transform=''; vid.classList.remove('hide'); }
+    if(poseImg)poseImg.classList.remove('on');
+    if(wasUp&amp;&amp;savedPos){
+     /* ينزل ويكمّل الفيديو لآخره */
+     el.style.transition='left '+LAND_MS+'ms ease,top '+LAND_MS+'ms ease,transform 350ms ease';
+     el.classList.remove('enlarged');
+     el.style.removeProperty('transform');
+     position(savedPos.x,savedPos.y);
+     var t0=0;
+     try{ t0=vid.currentTime; }catch(e){}
+     playFrom(Math.max(t0,UP_END-0.05));
+     setTimeout(function(){
+      if(checkbox.checked)return;
+      restoreVars();
+      seek(0);
+      mode='idle';
+      settle();
+     },LAND_MS);
+    }else{
+     restoreVars();
+     seek(0);
+     mode='idle';
+     settle();
+    }
+   }
+  });
+
+  /* ---------- السحب ---------- */
+
+  el.addEventListener('contextmenu',function(e){e.preventDefault()});
+
+  /* ---------- السحب: transform على طبقة مركّبة + rAF، من غير layout كل فريم ---------- */
+  var drag=null;
+
+  function applyDrag(){
+   if(!drag)return;
+   drag.raf=0;
+   var x=Math.max(0,Math.min(vw()-drag.w,drag.ox+drag.dx));
+   var y=Math.max(0,Math.min(vh()-drag.h,drag.oy+drag.dy));
+   drag.lastX=x;drag.lastY=y;
+   el.style.transform='translate3d('+(x-drag.ox)+'px,'+(y-drag.oy)+'px,0)';
+  }
+
+  el.addEventListener('pointerdown',function(e){
+   if(checkbox.checked)return;
+   if(drag)return;
+   dropEarly();
+   var r=el.getBoundingClientRect();
+   /* نقرا المكان الأساسي من المتغيرات (من غير إزاحة أنيميشن الطفو) */
+   var cs=getComputedStyle(root);
+   var vx=parseFloat(cs.getPropertyValue('--bx'))||r.left;
+   var vy=parseFloat(cs.getPropertyValue('--by'))||r.top;
+   drag={
+    sx:e.clientX,sy:e.clientY,
+    ox:vx,oy:vy,
+    w:el.offsetWidth,h:el.offsetHeight,
+    dx:0,dy:0,raf:0,moved:false,
+    lastX:vx,lastY:vy
+   };
+   moved=false;
+   el.classList.add('dragging');
+   el.style.transition='none';
+   if(vid){try{vid.pause()}catch(x){}}
+   try{el.setPointerCapture(e.pointerId)}catch(x){}
+   e.preventDefault();
+  });
+
+  el.addEventListener('pointermove',function(e){
+   if(!drag)return;
+   var dx=e.clientX-drag.sx;
+   var dy=e.clientY-drag.sy;
+   if(!drag.moved){
+    if(7&gt;Math.abs(dx)+Math.abs(dy))return;
+    drag.moved=true;
+    moved=true;
+   }
+   drag.dx=dx;drag.dy=dy;
+   if(!drag.raf)drag.raf=requestAnimationFrame(applyDrag);
+  });
+
+  function endDrag(){
+   if(!drag)return;
+   var d=drag;
+   drag=null;
+   if(d.raf)cancelAnimationFrame(d.raf);
+   el.classList.remove('dragging');
+   el.style.transform='';
+   if(d.moved){
+    /* نثبّت المكان النهائي مرة واحدة بس (layout واحد عند الإفلات) */
+    el.style.transition='none';
+    position(Math.round(d.lastX),Math.round(d.lastY));
+    void el.offsetWidth;
+    el.style.transition='';
+    try{localStorage.setItem('betnaBotPos',JSON.stringify({x:Math.round(d.lastX),y:Math.round(d.lastY)}))}catch(e){}
+    moved=true;
+   }
+   if(vid&amp;&amp;mode==='idle'){try{var p=vid.play();if(p&amp;&amp;p.catch)p.catch(function(){})}catch(e){}}
+  }
+  el.addEventListener('pointerup',endDrag);
+  el.addEventListener('pointercancel',endDrag);
+  el.addEventListener('lostpointercapture',endDrag);
+
+  el.addEventListener('click',function(e){
+   if(moved){
+    e.preventDefault();
+    e.stopPropagation();
+    moved=false;
+   }
+  });
+
+ })();">
+</div>
+
+</div>
+</body></html>
