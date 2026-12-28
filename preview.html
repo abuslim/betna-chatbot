@@ -257,10 +257,10 @@
   /* توقيتات الفيديو (24 فريم/ثانية) */
   var IDLE_END=0.917;  /* نهاية لوب الوقوف */
   var WALK_END=2.25;   /* نهاية المشي/الجري (جزء المشي اتضغط من 4.6 لـ1.33 ثانية) */
-  var UP_END=2.80;     /* ثبات أعلى نقطة */
-  var PANEL_AT=2.55;   /* لحظة فتح الفاتحة */
-  var LAND_MS=1800;    /* مدة الهبوط لما يتقفل */
-  var FLY_MS=520;
+  var UP_END=3.03;     /* ثبات أعلى نقطة */
+  var PANEL_AT=2.67;   /* لحظة فتح الفاتحة */
+  var LAND_MS=1550;    /* مدة الهبوط لما يتقفل */
+  var FLY_MS=780;
 
   /* ===== مدة حركة الفم وقت الكلام =====
      TALK_MS_PER_CHAR: مللي ثانية لكل حرف في الرسالة (زوّدها لو الحركة سريعة، قلّلها لو بطيئة)
@@ -537,8 +537,8 @@
    root.style.setProperty('--feet',feet+'px');
 
    el.style.transition=
-    'left '+FLY_MS+'ms cubic-bezier(.22,.61,.36,1),'+
-    'top '+FLY_MS+'ms cubic-bezier(.22,.61,.36,1),'+
+    'left '+FLY_MS+'ms cubic-bezier(.4,0,.2,1),'+
+    'top '+FLY_MS+'ms cubic-bezier(.4,0,.2,1),'+
     'transform 350ms ease';
 
    sendAvatarBottom(feet);
