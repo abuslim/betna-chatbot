@@ -232,7 +232,7 @@ window.addEventListener("message",function(e){
      products=products.filter(p=>p && p.hidden!==true);
      categories=categories.filter(c=>c && c.hidden!==true);
      loaded=true;
-     add("أهلاً بيك في بيتنا 👋\nاختار عرض المنتجات أو الأقسام، أو اكتب اسم الحاجة اللي بتدور عليها.");
+     add("أهلاً 👋 أنا مساعد بيتنا الذكي\nاختار عرض المنتجات أو الأقسام، أو اكتب اسم الحاجة اللي بتدور عليها.");
    }catch(e){add("حصلت مشكلة في تحميل بيانات المتجر. السبب: "+(e&&e.message?e.message:"خطأ غير معروف"));}
  }
  function productUrl(p){return p.slug?STORE+"/products/"+encodeURIComponent(p.slug):"";}
